@@ -1,0 +1,6 @@
+# Dossier de cache de Godot 4 (régénéré automatiquement)
+.godot/
+/android/
+# Exports
+/build/
+*.tmp
