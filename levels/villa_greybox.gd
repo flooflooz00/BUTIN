@@ -25,6 +25,14 @@ const COLOR_ASPHALT := Color(0.13, 0.13, 0.16)
 const COLOR_WINDOW_LIT := Color(1.0, 0.62, 0.28)
 const COLOR_LAMP := Color(1.0, 0.78, 0.5)
 
+## Matière de chaque objet de butin : elle choisit le bruit qu'il fait en se cognant.
+const LOOT_MATERIALS := {
+	"Bijoux": "metal", "Montre en or": "metal", "Coffre-fort": "metal",
+	"Vase Ming": "glass", "Télévision": "glass",
+	"Tableau": "wood", "Piano à queue": "wood",
+	"Console de jeu": "plastic", "Ordinateur portable": "plastic",
+}
+
 var player_spawn := Vector3(0.0, 0.1, 9.0)
 var player_spawn_yaw := 0.0 # Regarde vers le nord, donc vers la maison.
 var extraction_zone: ZoneScript
@@ -132,10 +140,11 @@ func _wall(size_xz: Vector2, center_xz: Vector2) -> void:
 
 
 func _build_ground() -> void:
-	_block(Vector3(60.0, 0.2, 60.0), Vector3(0.0, -0.1, 0.0), COLOR_LAWN) # Pelouse
-	_block(Vector3(16.0, 0.05, 12.0), Vector3(0.0, 0.025, 0.0), COLOR_PARQUET, 0.6) # Parquet
-	_block(Vector3(3.0, 0.04, 14.0), Vector3(0.0, 0.02, 13.0), Color(0.3, 0.3, 0.34)) # Allée
-	_block(Vector3(60.0, 0.05, 6.0), Vector3(0.0, 0.025, 23.0), COLOR_ASPHALT) # Rue
+	# La métadonnée « surface » choisit le bruit des pas (voir core/sfx.gd).
+	_block(Vector3(60.0, 0.2, 60.0), Vector3(0.0, -0.1, 0.0), COLOR_LAWN).set_meta("surface", "grass") # Pelouse
+	_block(Vector3(16.0, 0.05, 12.0), Vector3(0.0, 0.025, 0.0), COLOR_PARQUET, 0.6).set_meta("surface", "wood") # Parquet
+	_block(Vector3(3.0, 0.04, 14.0), Vector3(0.0, 0.02, 13.0), Color(0.3, 0.3, 0.34)).set_meta("surface", "concrete") # Allée
+	_block(Vector3(60.0, 0.05, 6.0), Vector3(0.0, 0.025, 23.0), COLOR_ASPHALT).set_meta("surface", "concrete") # Rue
 	# Pointillés blancs au milieu de la rue.
 	for i in 12:
 		_block(Vector3(1.6, 0.01, 0.15), Vector3(-27.5 + i * 5.0, 0.055, 23.0), Color(0.85, 0.85, 0.8), 0.9, false)
@@ -331,6 +340,7 @@ func _loot(item_name: String, value: int, mass: float, size: Vector3, fragility:
 		visual = LootModels.build(model, size)
 	var item: LootScript = LootScript.new()
 	item.setup(item_name, value, mass, size, fragility, color, visual)
+	item.sound_material = LOOT_MATERIALS.get(item_name, "soft")
 	item.position = pos
 	item.rotation_degrees.y = yaw_degrees
 	add_child(item)

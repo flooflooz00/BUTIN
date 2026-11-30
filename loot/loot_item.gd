@@ -12,6 +12,8 @@ var value := 100
 ## 0 = incassable, 1 = normal, 2 = très fragile.
 var fragility := 1.0
 var is_broken := false
+## Matière pour le son des chocs : "glass", "metal", "wood", "plastic" ou "soft".
+var sound_material := "soft"
 
 var _last_speed := 0.0
 ## Délai de grâce au démarrage : les objets se posent sans s'abîmer.
@@ -83,8 +85,13 @@ func _on_body_entered(body: Node) -> void:
 		return
 	var impact := _last_speed
 	if impact < Tuning.SAFE_IMPACT_SPEED:
+		# Petit choc : on l'entend, mais il ne fait pas de dégât et les gardes ne l'entendent pas.
+		if impact > 1.0:
+			_hit_cooldown = 0.15
+			Sfx.play_impact(sound_material, global_position, impact)
 		return
 	_hit_cooldown = 0.25
+	Sfx.play_impact(sound_material, global_position, impact)
 	if body.has_method("take_hit"):
 		body.call("take_hit", impact * mass) # Un garde touché peut être assommé.
 	NoiseBus.emit_noise(global_position, impact / 10.0)
@@ -100,6 +107,10 @@ func _on_body_entered(body: Node) -> void:
 func _break() -> void:
 	is_broken = true
 	value = 0
+	# Bruit de casse : verre pour tout ce qui a un écran ou de la porcelaine, sinon un gros choc.
+	if sound_material == "glass":
+		Sfx.play_3d("impact/impactGlass_heavy", global_position, 4.0)
+	Sfx.play_3d("impact/impactPlank_medium", global_position, 2.0, 0.15)
 	# Tout le modèle devient gris foncé.
 	var broken_mat := StandardMaterial3D.new()
 	broken_mat.albedo_color = Color(0.22, 0.22, 0.22)

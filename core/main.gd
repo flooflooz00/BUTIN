@@ -13,6 +13,7 @@ var hud: HudScript
 var guards: Array[GuardScript] = []
 var time_left := Tuning.RAID_TIME
 var finished := false
+var _last_tick := -1
 
 
 func _ready() -> void:
@@ -42,6 +43,11 @@ func _process(delta: float) -> void:
 	if finished:
 		return
 	time_left -= delta
+	# Tic-tac pendant les 10 dernières secondes.
+	var seconds := int(ceil(time_left))
+	if seconds <= 10 and seconds != _last_tick and seconds > 0:
+		_last_tick = seconds
+		Sfx.play_ui("ui/tick", -4.0)
 	var secured := level.extraction_zone.secured_value()
 	hud.set_timer(time_left)
 	hud.set_secured(secured, level.extraction_zone.has_player(player))
@@ -74,3 +80,7 @@ func _finish(success: bool, secured: int, reason := "") -> void:
 		guard.set_physics_process(false)
 	hud.set_alert(false)
 	hud.show_end(success, secured, reason)
+	if success:
+		Sfx.play_ui("ui/confirmation", 0.0)
+	else:
+		Sfx.play_ui("ui/glitch", 0.0)

@@ -6,6 +6,7 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
 
 - Carte « La villa du notaire » : maison meublée (bureau, cuisine, salle à manger, salon), jardin clôturé, rue et camionnette
 - Style low-poly de nuit : lumière chaude dedans, nuit bleutée dehors, butin coloré qui ressort
+- Sons : pas selon le sol (parquet, herbe, béton), chocs selon la matière (verre, métal, bois, plastique), casse, gardes qu'on entend arriver, « ? » et alerte, tic-tac des 10 dernières secondes
 - Déplacement à la première personne
 - Porter, traîner et lancer le butin (les objets lourds se traînent)
 - Les objets perdent de la valeur quand ils se cognent, et peuvent casser
@@ -41,7 +42,7 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
 
 | Dossier | Contenu |
 | --- | --- |
-| `core/` | Gestion de la partie, commandes, bruit, réglages (`tuning.gd`) |
+| `core/` | Gestion de la partie, commandes, bruit pour les gardes (`noise_bus.gd`), sons (`sfx.gd`), réglages (`tuning.gd`) |
 | `player/` | Joueur |
 | `loot/` | Objets de butin |
 | `levels/` | Cartes, et `props.gd` pour poser les modèles 3D |

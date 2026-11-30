@@ -8,6 +8,8 @@ Tous les assets externes sont sous licence **CC0** (domaine public) : utilisatio
 | `assets/kenney_cars/` | Car Kit | Kenney | https://kenney.nl/assets/car-kit | CC0 |
 | `assets/kenney_nature/` | Nature Kit | Kenney | https://kenney.nl/assets/nature-kit | CC0 |
 | `assets/kenney_characters/` | Blocky Characters 2.0 | Kenney | https://kenney.nl/assets/blocky-characters | CC0 |
+| `assets/kenney_impact_sounds/` | Impact Sounds | Kenney | https://kenney.nl/assets/impact-sounds | CC0 |
+| `assets/kenney_interface_sounds/` | Interface Sounds | Kenney | https://kenney.nl/assets/interface-sounds | CC0 |
 
 Le fichier de licence d'origine est conservé dans chaque dossier (`License.txt`).
 

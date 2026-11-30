@@ -43,6 +43,7 @@ var _destination := Vector3.ZERO
 var _repath_timer := 0.0
 var _state_timer := 0.0
 var _last_known_position := Vector3.ZERO
+var _step_timer := 0.0
 
 var _visual: Node3D
 var _cone_material: StandardMaterial3D
@@ -144,6 +145,7 @@ func _physics_process(delta: float) -> void:
 			_process_knocked_out(delta)
 
 	move_and_slide()
+	_footsteps(delta)
 	_update_look()
 
 
@@ -215,12 +217,15 @@ func _start_patrol() -> void:
 
 
 func _start_investigate(point: Vector3) -> void:
+	if state == State.PATROL:
+		Sfx.play_3d("ui/question", global_position + Vector3.UP * 2.0, -4.0) # « Hein ? »
 	state = State.INVESTIGATE
 	_state_timer = 0.0
 	_go_to(point)
 
 
 func _start_chase() -> void:
+	Sfx.play_3d("ui/error", global_position + Vector3.UP * 2.0, 2.0) # Alerte : il t'a vu !
 	state = State.CHASE
 	suspicion = 1.0
 	_state_timer = 0.0
@@ -243,6 +248,7 @@ func take_hit(momentum: float) -> void:
 	suspicion = 0.0
 	_path = PackedVector3Array()
 	_play("die") # Le garde tombe.
+	Sfx.play_3d("impact/impactPunch_heavy", global_position + Vector3.UP * 1.5, 2.0)
 
 
 func _on_noise(noise_position: Vector3, loudness: float) -> void:
@@ -422,3 +428,17 @@ func _play(anim_name: String, speed := 1.0) -> void:
 	_animations.speed_scale = speed
 	if _animations.current_animation != anim_name:
 		_animations.play(anim_name, 0.2)
+
+
+## Bruit de pas du garde : on l'entend arriver (plus vite et plus fort quand il court).
+func _footsteps(delta: float) -> void:
+	var speed := Vector2(velocity.x, velocity.z).length()
+	if speed < 0.2 or not is_on_floor():
+		_step_timer = 0.0
+		return
+	_step_timer -= delta
+	if _step_timer <= 0.0:
+		var running := speed > Tuning.GUARD_INVESTIGATE_SPEED + 0.1
+		_step_timer = 0.3 if running else 0.55
+		var surface := Sfx.surface_at(get_world_3d(), global_position, [get_rid()])
+		Sfx.play_3d("impact/footstep_" + surface, global_position, -3.0 if running else -9.0)

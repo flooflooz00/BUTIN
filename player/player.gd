@@ -84,14 +84,20 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP_VELOCITY
 
 	var speed := WALK_SPEED
-	var step_loudness := 0.25
+	var step_loudness := 0.25 # Pour les gardes (0 = ils n'entendent rien).
+	var step_interval := 0.45 # Secondes entre deux pas.
+	var step_volume := -8.0 # Volume du bruit de pas pour le joueur (dB).
 	_update_crouch(delta)
 	if crouching:
 		speed = CROUCH_SPEED
 		step_loudness = 0.0
+		step_interval = 0.6
+		step_volume = -20.0
 	elif Input.is_action_pressed("sprint"):
 		speed = SPRINT_SPEED
 		step_loudness = 0.6
+		step_interval = 0.32
+		step_volume = -2.0
 	if held:
 		# Plus l'objet est lourd, plus on avance lentement.
 		speed = minf(speed, clampf(Tuning.STRENGTH * 4.0 / held.mass, 0.8, WALK_SPEED))
@@ -102,7 +108,7 @@ func _physics_process(delta: float) -> void:
 	velocity.z = direction.z * speed
 	move_and_slide()
 
-	_footsteps(delta, input.length() > 0.1, step_loudness)
+	_footsteps(delta, input.length() > 0.1, step_loudness, step_interval, step_volume)
 	_update_held()
 
 
@@ -160,6 +166,7 @@ func _try_grab() -> void:
 	if target is RigidBody3D:
 		held = target as RigidBody3D
 		held.sleeping = false
+		Sfx.play_3d("impact/impactSoft_medium", held.global_position, -12.0)
 		# Évite que le joueur pousse lui-même l'objet qu'il porte.
 		add_collision_exception_with(held)
 
@@ -171,6 +178,7 @@ func _throw() -> void:
 	release()
 	var impulse := minf(body.mass * THROW_IMPULSE_PER_KG, MAX_THROW_IMPULSE)
 	body.apply_central_impulse(-camera.global_transform.basis.z * impulse)
+	Sfx.play_3d("impact/impactSoft_heavy", body.global_position, -10.0, 0.2)
 
 
 func _update_held() -> void:
@@ -195,11 +203,14 @@ func _update_held() -> void:
 	held.angular_velocity *= 0.8
 
 
-func _footsteps(delta: float, moving: bool, loudness: float) -> void:
-	if not moving or not is_on_floor() or loudness <= 0.0:
+func _footsteps(delta: float, moving: bool, loudness: float, interval: float, volume_db: float) -> void:
+	if not moving or not is_on_floor():
 		_step_timer = 0.0
 		return
 	_step_timer -= delta
 	if _step_timer <= 0.0:
-		_step_timer = 0.4
-		NoiseBus.emit_noise(global_position, loudness)
+		_step_timer = interval
+		var surface := Sfx.surface_at(get_world_3d(), global_position, [get_rid()])
+		Sfx.play_3d("impact/footstep_" + surface, global_position, volume_db)
+		if loudness > 0.0:
+			NoiseBus.emit_noise(global_position, loudness)
