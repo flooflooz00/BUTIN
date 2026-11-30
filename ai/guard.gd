@@ -6,6 +6,12 @@ extends CharacterBody3D
 ## et chaque état a sa propre fonction dans _physics_process.
 
 const Tuning := preload("res://core/tuning.gd")
+const Props := preload("res://levels/props.gd")
+
+## Modèle du garde (Kenney Blocky Characters, CC0) : uniforme bleu marine avec badge.
+const MODEL := "kenney_characters/character-j"
+## Taille du modèle en mètres.
+const MODEL_HEIGHT := 1.8
 
 signal player_caught
 
@@ -44,6 +50,7 @@ var _cone: MeshInstance3D
 var _cone_mesh: ImmediateMesh
 var _flashlight: SpotLight3D
 var _icon: Label3D
+var _animations: AnimationPlayer
 
 
 func setup(p_route: Array[Vector3], p_player: CharacterBody3D) -> void:
@@ -69,31 +76,21 @@ func _build_body() -> void:
 	col.position.y = 0.9
 	add_child(col)
 
-	# Tout ce qui se voit est rangé sous _visual, pour pouvoir faire tomber le garde d'un bloc.
+	# Le personnage animé. Le modèle regarde vers +Z, le garde vers -Z : on le retourne.
+	var model := Props.model(MODEL, 1.0)
+	var model_size: Vector3 = model.get_meta("size")
+	model.scale = Vector3.ONE * MODEL_HEIGHT / model_size.y
+	model.rotation_degrees.y = 180.0
+	add_child(model)
+	_animations = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if _animations:
+		for anim_name in ["idle", "walk", "sprint"]:
+			if _animations.has_animation(anim_name):
+				_animations.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
+
+	# Lampe torche et cône de vision, rangés ensemble pour les cacher quand il est assommé.
 	_visual = Node3D.new()
 	add_child(_visual)
-
-	var body_mesh := MeshInstance3D.new()
-	var capsule_mesh := CapsuleMesh.new()
-	capsule_mesh.radius = 0.35
-	capsule_mesh.height = 1.8
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = Color(0.12, 0.18, 0.35)
-	capsule_mesh.material = body_mat
-	body_mesh.mesh = capsule_mesh
-	body_mesh.position.y = 0.9
-	_visual.add_child(body_mesh)
-
-	# Visière jaune : montre dans quelle direction le garde regarde.
-	var visor := MeshInstance3D.new()
-	var visor_mesh := BoxMesh.new()
-	visor_mesh.size = Vector3(0.4, 0.12, 0.15)
-	var visor_mat := StandardMaterial3D.new()
-	visor_mat.albedo_color = Color(1.0, 0.85, 0.2)
-	visor_mesh.material = visor_mat
-	visor.mesh = visor_mesh
-	visor.position = Vector3(0.0, EYE_HEIGHT, -0.3)
-	_visual.add_child(visor)
 
 	# Lampe torche.
 	_flashlight = SpotLight3D.new()
@@ -205,7 +202,6 @@ func _process_knocked_out(delta: float) -> void:
 	_state_timer += delta
 	if _state_timer >= Tuning.GUARD_KO_TIME:
 		# Il se relève, sonné, et regarde autour de lui.
-		_visual.rotation = Vector3.ZERO
 		_start_investigate(global_position)
 
 
@@ -246,7 +242,7 @@ func take_hit(momentum: float) -> void:
 	_state_timer = 0.0
 	suspicion = 0.0
 	_path = PackedVector3Array()
-	_visual.rotation_degrees.x = -90.0 # Le garde tombe en arrière.
+	_play("die") # Le garde tombe.
 
 
 func _on_noise(noise_position: Vector3, loudness: float) -> void:
@@ -355,6 +351,14 @@ func _face(direction: Vector3, delta: float) -> void:
 
 func _update_look() -> void:
 	var knocked := state == State.KNOCKED_OUT
+	if not knocked:
+		var speed := Vector2(velocity.x, velocity.z).length()
+		if speed > Tuning.GUARD_INVESTIGATE_SPEED + 0.1:
+			_play("sprint", speed / Tuning.GUARD_RUN_SPEED)
+		elif speed > 0.2:
+			_play("walk", speed / Tuning.GUARD_WALK_SPEED * 0.7)
+		else:
+			_play("idle")
 	_cone.visible = not knocked
 	_flashlight.visible = not knocked
 	if not knocked:
@@ -407,3 +411,12 @@ func _draw_cone() -> void:
 		_cone_mesh.surface_add_vertex(points[i])
 		_cone_mesh.surface_add_vertex(points[i + 1])
 	_cone_mesh.surface_end()
+
+
+## Joue une animation du modèle si elle n'est pas déjà en cours.
+func _play(anim_name: String, speed := 1.0) -> void:
+	if _animations == null or not _animations.has_animation(anim_name):
+		return
+	_animations.speed_scale = speed
+	if _animations.current_animation != anim_name:
+		_animations.play(anim_name, 0.2)

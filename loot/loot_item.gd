@@ -16,24 +16,29 @@ var is_broken := false
 var _last_speed := 0.0
 ## Délai de grâce au démarrage : les objets se posent sans s'abîmer.
 var _hit_cooldown := 1.0
-var _material: StandardMaterial3D
+var _visual: Node3D
 
 
-func setup(p_name: String, p_value: int, p_mass: float, size: Vector3, p_fragility: float, color: Color) -> void:
+## visual : le modèle 3D de l'objet, déjà à la bonne taille. Sans modèle, on affiche une boîte de la couleur donnée.
+func setup(p_name: String, p_value: int, p_mass: float, size: Vector3, p_fragility: float, color: Color,
+		visual: Node3D = null) -> void:
 	item_name = p_name
 	base_value = p_value
 	value = p_value
 	mass = p_mass
 	fragility = p_fragility
 
-	var mesh := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = size
-	_material = StandardMaterial3D.new()
-	_material.albedo_color = color
-	box.material = _material
-	mesh.mesh = box
-	add_child(mesh)
+	if visual == null:
+		var mesh := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = size
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = color
+		box.material = mat
+		mesh.mesh = box
+		visual = mesh
+	_visual = visual
+	add_child(_visual)
 
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -95,6 +100,17 @@ func _on_body_entered(body: Node) -> void:
 func _break() -> void:
 	is_broken = true
 	value = 0
-	_material.albedo_color = Color(0.25, 0.25, 0.25)
+	# Tout le modèle devient gris foncé.
+	var broken_mat := StandardMaterial3D.new()
+	broken_mat.albedo_color = Color(0.22, 0.22, 0.22)
+	broken_mat.roughness = 1.0
+	_set_material(_visual, broken_mat)
 	NoiseBus.emit_noise(global_position, 1.0)
 	broke.emit(self)
+
+
+func _set_material(node: Node, mat: Material) -> void:
+	if node is MeshInstance3D:
+		(node as MeshInstance3D).material_override = mat
+	for child in node.get_children():
+		_set_material(child, mat)

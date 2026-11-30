@@ -15,7 +15,7 @@ func setup(size: Vector3) -> void:
 	box.size = size
 	var mat := StandardMaterial3D.new()
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.2, 1.0, 0.35, 0.18)
+	mat.albedo_color = Color(0.2, 1.0, 0.35, 0.12)
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	box.material = mat
 	mesh.mesh = box

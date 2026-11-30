@@ -2,9 +2,10 @@
 
 Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous partez avec ce que vous portez… et l'un de vous travaille pour la police.
 
-## État actuel : prototype 0.2 (solo)
+## État actuel : prototype 0.3 (solo)
 
-- Carte « La villa du notaire » en blocs gris
+- Carte « La villa du notaire » : maison meublée (bureau, cuisine, salle à manger, salon), jardin clôturé, rue et camionnette
+- Style low-poly de nuit : lumière chaude dedans, nuit bleutée dehors, butin coloré qui ressort
 - Déplacement à la première personne
 - Porter, traîner et lancer le butin (les objets lourds se traînent)
 - Les objets perdent de la valeur quand ils se cognent, et peuvent casser
@@ -43,9 +44,11 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
 | `core/` | Gestion de la partie, commandes, bruit, réglages (`tuning.gd`) |
 | `player/` | Joueur |
 | `loot/` | Objets de butin |
-| `levels/` | Cartes |
+| `levels/` | Cartes, et `props.gd` pour poser les modèles 3D |
 | `ui/` | Interface |
 | `ai/` | Gardes |
+| `assets/` | Modèles 3D Kenney (CC0), voir `CREDITS.md` |
+| `tools/` | Petits scripts utilitaires |
 | `roles/`, `net/` | À venir : balance, multijoueur |
 
 Les réglages d'équilibrage (durée, force, fragilité, vue et ouïe des gardes) sont tous dans `core/tuning.gd`.
