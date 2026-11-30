@@ -5,7 +5,8 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
 ## État actuel : prototype 0.5 (solo et multijoueur en réseau local)
 
 - Multijoueur de 2 à 6 joueurs en réseau local (ou sur le même PC) : un joueur héberge, les autres rejoignent avec son adresse IP
-  - on voit les autres joueurs (personnage animé et pseudo), on porte les gros objets à plusieurs (les forces s'additionnent)
+  - on voit les autres joueurs : le braqueur BUTIN (cagoule, salopette jaune, bras trop longs qui s'étirent jusqu'à l'objet porté), avec sa couleur et son pseudo
+  - on porte les gros objets à plusieurs (les forces s'additionnent)
   - un joueur attrapé par un garde devient spectateur et regarde à travers les yeux de ses coéquipiers
   - pour partir, tous les joueurs encore libres doivent être dans la zone de la camionnette
 - Carte « La villa du notaire » : maison meublée (bureau, cuisine, salle à manger, salon), jardin clôturé, rue et camionnette
@@ -66,8 +67,14 @@ L'hôte simule tout (objets, gardes, chrono) et l'envoie aux autres 20 fois par 
 | `ui/` | Interface |
 | `ai/` | Gardes |
 | `assets/` | Modèles 3D Kenney (CC0), voir `CREDITS.md` |
-| `tools/` | Petits scripts utilitaires |
+| `tools/` | Petits scripts utilitaires, et `tools/blender/` : les modèles BUTIN construits dans Blender par script |
 | `net/` | Connexion réseau et salon d'attente (`net.gd`) |
 | `roles/` | À venir : la balance et le vote |
+
+Pour modifier le braqueur : changer `tools/blender/braqueur.py`, puis le régénérer avec Blender (sans l'ouvrir) :
+
+```
+blender.exe --background --factory-startup --python tools/blender/braqueur.py -- <dossier_du_projet> [apercu.png]
+```
 
 Les réglages d'équilibrage (durée, force, fragilité, vue et ouïe des gardes) sont tous dans `core/tuning.gd`.

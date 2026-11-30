@@ -10,7 +10,7 @@ extends CharacterBody3D
 ## décide et qui déplace l'objet (voir main.gd et loot_item.gd).
 
 const Tuning := preload("res://core/tuning.gd")
-const Props := preload("res://levels/props.gd")
+const RobberModel := preload("res://player/robber_model.gd")
 
 signal grab_requested(item: RigidBody3D)
 signal release_requested
@@ -33,9 +33,6 @@ const CROUCH_EYES := 0.85
 ## Hauteur (m) où les gardes cherchent le joueur : le haut du torse.
 const STAND_TARGET := 1.2
 const CROUCH_TARGET := 0.7
-## Personnages des joueurs (Kenney Blocky Characters, CC0), un par joueur.
-## Le « j » est réservé aux gardes.
-const MODELS := ["character-a", "character-e", "character-g", "character-k", "character-n", "character-r"]
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera: Camera3D
@@ -59,9 +56,8 @@ var _capsule: CapsuleShape3D
 var _collider: CollisionShape3D
 var _step_timer := 0.0
 var _model_index := 0
-# Pantin : personnage animé, pseudo, et dernière position reçue.
-var _model: Node3D
-var _animations: AnimationPlayer
+# Pantin : le braqueur animé, son pseudo, et la dernière position reçue.
+var _model: RobberModel
 var _name_label: Label3D
 var _net_position := Vector3.ZERO
 var _net_yaw := 0.0
@@ -109,22 +105,15 @@ func _ready() -> void:
 
 
 func _build_puppet() -> void:
-	# Le personnage animé. Le modèle regarde vers +Z, le joueur vers -Z : on le retourne.
-	_model = Props.model("kenney_characters/" + MODELS[_model_index % MODELS.size()], 1.0)
-	var model_size: Vector3 = _model.get_meta("size")
-	_model.scale = Vector3.ONE * STAND_HEIGHT / model_size.y
-	_model.rotation_degrees.y = 180.0
+	# Le braqueur BUTIN, avec la couleur de ce joueur (pompon et poignets).
+	_model = RobberModel.new()
+	_model.setup(_model_index)
 	add_child(_model)
-	_animations = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	if _animations:
-		for anim_name in ["idle", "walk", "sprint", "holding-both"]:
-			if _animations.has_animation(anim_name):
-				_animations.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
 
 	# Pseudo au-dessus de la tête.
 	_name_label = Label3D.new()
 	_name_label.text = player_name
-	_name_label.position.y = 2.15
+	_name_label.position.y = 2.25
 	_name_label.font_size = 40
 	_name_label.outline_size = 10
 	_name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -331,32 +320,8 @@ func _follow_network(delta: float) -> void:
 	var interval := 0.6 if crouching else (0.32 if speed > WALK_SPEED + 0.5 else 0.45)
 	var volume := -20.0 if crouching else (-2.0 if speed > WALK_SPEED + 0.5 else -8.0)
 	_footsteps(delta, speed > 0.5, 0.0, interval, volume)
-	_animate(speed)
-
-
-func _animate(speed: float) -> void:
-	if _model == null:
-		return
-	# Baissé : le personnage est tassé.
-	var model_size: Vector3 = _model.get_meta("size")
-	var base := STAND_HEIGHT / model_size.y
-	_model.scale = Vector3(base, base * (0.6 if crouching else 1.0), base)
-	if _animations == null:
-		return
-	var anim := "idle"
-	var anim_speed := 1.0
-	if held:
-		anim = "holding-both"
-	elif speed > WALK_SPEED + 0.5:
-		anim = "sprint"
-		anim_speed = speed / SPRINT_SPEED
-	elif speed > 0.3:
-		anim = "walk"
-		anim_speed = speed / WALK_SPEED
-	if _animations.has_animation(anim):
-		_animations.speed_scale = anim_speed
-		if _animations.current_animation != anim:
-			_animations.play(anim, 0.2)
+	if _model:
+		_model.animate(delta, speed, crouching, held)
 
 
 func _footsteps(delta: float, moving: bool, loudness: float, interval: float, volume_db: float) -> void:

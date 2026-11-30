@@ -20,3 +20,5 @@ Le fichier de licence d'origine est conservé dans chaque dossier (`License.txt`
 ## Contenu original
 
 Le code, la villa (murs, toit, fenêtres), les modèles du butin construits en code (`loot/loot_models.gd` : piano, coffre-fort, tableau, vase, bijoux, montre, console) et les textes du jeu sont originaux.
+
+Le braqueur BUTIN (`assets/butin_characters/braqueur.glb`) est original : il est construit par le script Blender `tools/blender/braqueur.py` (relancer ce script pour le modifier ou le régénérer). Les gardes utilisent encore un personnage Kenney (Blocky Characters).
