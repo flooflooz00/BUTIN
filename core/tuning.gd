@@ -44,3 +44,9 @@ const GUARD_CATCH_DISTANCE := 1.1
 const GUARD_KO_MOMENTUM := 20.0
 ## Durée pendant laquelle un garde reste assommé (s).
 const GUARD_KO_TIME := 12.0
+
+# --- Vitres -----------------------------------------------------------------------
+
+## Quantité de mouvement (kg·m/s) d'un objet lancé qui casse une vitre.
+## Une console (3 kg) ou un portable (2 kg) lancés suffisent, une montre non.
+const GLASS_BREAK_MOMENTUM := 12.0

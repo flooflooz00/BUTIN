@@ -33,3 +33,12 @@ func secured_value() -> int:
 
 func has_player(player: Node) -> bool:
 	return player in get_overlapping_bodies()
+
+
+## Les objets de butin intacts actuellement dans la zone.
+func secured_items() -> Array:
+	var items := []
+	for body in get_overlapping_bodies():
+		if body.has_method("current_value") and int(body.call("current_value")) > 0:
+			items.append(body)
+	return items

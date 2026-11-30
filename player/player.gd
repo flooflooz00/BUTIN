@@ -33,6 +33,8 @@ var _step_timer := 0.0
 
 
 func _ready() -> void:
+	# Couche 1 = le monde, couche 2 = les vitres : le joueur se cogne aux deux.
+	collision_mask = 1 | 2
 	_collider = CollisionShape3D.new()
 	_capsule = CapsuleShape3D.new()
 	_capsule.radius = 0.35
@@ -64,11 +66,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	var motion := event as InputEventMouseMotion
 	if motion:
-		rotate_y(-motion.relative.x * MOUSE_SENSITIVITY)
-		camera.rotate_x(-motion.relative.y * MOUSE_SENSITIVITY)
+		var sensitivity := MOUSE_SENSITIVITY * Settings.mouse_sensitivity
+		rotate_y(-motion.relative.x * sensitivity)
+		camera.rotate_x(-motion.relative.y * sensitivity)
 		camera.rotation.x = clampf(camera.rotation.x, -1.4, 1.4)
-	elif event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event.is_action_pressed("grab"):
 		_try_grab()
 	elif event.is_action_released("grab"):

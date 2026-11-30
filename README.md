@@ -2,9 +2,12 @@
 
 Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous partez avec ce que vous portez… et l'un de vous travaille pour la police.
 
-## État actuel : prototype 0.3 (solo)
+## État actuel : prototype 0.4 (solo)
 
 - Carte « La villa du notaire » : maison meublée (bureau, cuisine, salle à manger, salon), jardin clôturé, rue et camionnette
+- Trois entrées : la porte d'entrée, la porte de derrière (salle à manger), et une baie vitrée qu'on casse en lançant un objet dedans (bruyant !)
+- Écran titre, menu pause (Échap) avec volume et sensibilité de la souris, sauvegardés
+- La valeur de l'objet visé s'affiche au-dessus de lui ; l'argent perdu s'envole en rouge quand un objet s'abîme ; résumé du butin en fin de partie
 - Style low-poly de nuit : lumière chaude dedans, nuit bleutée dehors, butin coloré qui ressort
 - Sons : pas selon le sol (parquet, herbe, béton), chocs selon la matière (verre, métal, bois, plastique), casse, gardes qu'on entend arriver, « ? » et alerte, tic-tac des 10 dernières secondes
 - Déplacement à la première personne
@@ -35,7 +38,7 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
 | Clic gauche maintenu | Porter / traîner un objet |
 | Clic droit | Lancer l'objet porté |
 | F (dans la zone verte) | Partir avec le butin |
-| Échap | Libérer la souris |
+| Échap | Menu pause |
 | Entrée | Rejouer après la fin |
 
 ## Organisation du code

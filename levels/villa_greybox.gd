@@ -9,6 +9,7 @@ const LootScript := preload("res://loot/loot_item.gd")
 const LootModels := preload("res://loot/loot_models.gd")
 const ZoneScript := preload("res://core/extraction_zone.gd")
 const Props := preload("res://levels/props.gd")
+const GlassScript := preload("res://levels/breakable_glass.gd")
 
 const WALL_HEIGHT := 3.0
 const WALL_THICKNESS := 0.2
@@ -154,8 +155,23 @@ func _build_house() -> void:
 	var t := WALL_THICKNESS
 	# Murs extérieurs.
 	_wall(Vector2(16.0, t), Vector2(0.0, -6.0)) # Nord
-	_wall(Vector2(t, 12.0), Vector2(-8.0, 0.0)) # Ouest
-	_wall(Vector2(t, 12.0), Vector2(8.0, 0.0)) # Est
+	# Ouest, avec une baie vitrée de 3 m dans le salon (z de 1,5 à 4,5).
+	_wall(Vector2(t, 7.5), Vector2(-8.0, -2.25))
+	_wall(Vector2(t, 1.5), Vector2(-8.0, 5.25))
+	_block(Vector3(t, 0.8, 3.0), Vector3(-8.0, 2.6, 3.0), COLOR_WALL) # Linteau
+	var glass: GlassScript = GlassScript.new()
+	glass.setup(Vector3(0.06, 2.15, 3.0))
+	glass.position = Vector3(-8.0, 1.125, 3.0)
+	add_child(glass)
+	# Cadre blanc de la baie vitrée (il reste quand la vitre casse).
+	var frame_color := Color(0.95, 0.95, 0.92)
+	for z in [1.55, 4.45]:
+		_block(Vector3(0.24, 2.2, 0.1), Vector3(-8.0, 1.1, z), frame_color, 0.6, false)
+	_block(Vector3(0.24, 0.1, 3.0), Vector3(-8.0, 2.2, 3.0), frame_color, 0.6, false)
+	# Est, avec la porte de derrière (z de -4 à -2), côté salle à manger.
+	_wall(Vector2(t, 2.0), Vector2(8.0, -5.0))
+	_wall(Vector2(t, 8.0), Vector2(8.0, 2.0))
+	_block(Vector3(t, 0.8, 2.0), Vector3(8.0, 2.6, -3.0), COLOR_WALL) # Linteau
 	# Sud, avec une porte de 2 m au milieu.
 	_wall(Vector2(7.0, t), Vector2(-4.5, 6.0))
 	_wall(Vector2(7.0, t), Vector2(4.5, 6.0))
@@ -200,8 +216,8 @@ func _build_windows() -> void:
 		[Vector3(-5.5, 0, 6.0), Vector3.BACK], [Vector3(-3.0, 0, 6.0), Vector3.BACK],
 		[Vector3(3.0, 0, 6.0), Vector3.BACK], [Vector3(5.5, 0, 6.0), Vector3.BACK],
 		[Vector3(-5.0, 0, -6.0), Vector3.FORWARD], [Vector3(-2.0, 0, -6.0), Vector3.FORWARD], [Vector3(3.0, 0, -6.0), Vector3.FORWARD],
-		[Vector3(8.0, 0, -1.5), Vector3.RIGHT], [Vector3(8.0, 0, 4.5), Vector3.RIGHT],
-		[Vector3(-8.0, 0, -3.5), Vector3.LEFT], [Vector3(-8.0, 0, 3.5), Vector3.LEFT],
+		[Vector3(8.0, 0, 0.2), Vector3.RIGHT], [Vector3(8.0, 0, 4.5), Vector3.RIGHT],
+		[Vector3(-8.0, 0, -3.5), Vector3.LEFT],
 	]
 	for w in windows:
 		var center: Vector3 = w[0]
@@ -275,6 +291,7 @@ func _build_furniture() -> void:
 	_furniture("lampRoundFloor", -7.4, 5.4)
 	_light(Vector3(-7.4, 1.7, 5.4), 0.7, 4.0, false)
 	_furniture("rugDoormat", 0.0, 6.7, 0.0, 0.01, false)
+	_furniture("rugDoormat", 8.7, -3.0, 90.0, 0.01, false) # Porte de derrière
 
 
 # --- Jardin -----------------------------------------------------------------------
@@ -378,3 +395,8 @@ func _build_navigation() -> void:
 	region.navigation_mesh = nav
 	add_child(region)
 	region.bake_navigation_mesh(false) # false = tout de suite, sans attendre.
+
+
+## Tous les objets de butin de la carte.
+func loot_items() -> Array:
+	return get_children().filter(func(c: Node) -> bool: return c.has_method("current_value"))

@@ -69,6 +69,7 @@ func _ready() -> void:
 # --- Construction du garde -------------------------------------------------------
 
 func _build_body() -> void:
+	collision_mask = 1 | 2 # Le garde se cogne au monde et aux vitres.
 	var col := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.35
@@ -304,6 +305,7 @@ func _can_see_player() -> bool:
 	if held is RigidBody3D and is_instance_valid(held):
 		exclude.append((held as RigidBody3D).get_rid()) # L'objet porté ne sert pas de bouclier.
 	query.exclude = exclude
+	query.collision_mask = 1 # Couche 1 seulement : les vitres (couche 2) ne cachent rien.
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	return not hit.is_empty() and hit["collider"] == player
 
@@ -406,6 +408,7 @@ func _draw_cone() -> void:
 		var world_dir := global_transform.basis * local_dir
 		var query := PhysicsRayQueryParameters3D.create(origin, origin + world_dir * Tuning.GUARD_VISION_RANGE)
 		query.exclude = exclude
+		query.collision_mask = 1 # Le cône passe à travers les vitres, comme le regard.
 		var hit := space.intersect_ray(query)
 		var distance := Tuning.GUARD_VISION_RANGE
 		if not hit.is_empty():
