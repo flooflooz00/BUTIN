@@ -10,7 +10,7 @@ extends CharacterBody3D
 ## décide et qui déplace l'objet (voir main.gd et loot_item.gd).
 
 const Tuning := preload("res://core/tuning.gd")
-const RobberModel := preload("res://player/robber_model.gd")
+const CharacterRig := preload("res://player/character_rig.gd")
 
 signal grab_requested(item: RigidBody3D)
 signal release_requested
@@ -57,7 +57,9 @@ var _collider: CollisionShape3D
 var _step_timer := 0.0
 var _model_index := 0
 # Pantin : le braqueur animé, son pseudo, et la dernière position reçue.
-var _model: RobberModel
+var _model: CharacterRig
+# Joueur local : ses propres bras, visibles quand il porte un objet.
+var _arms_view: CharacterRig
 var _name_label: Label3D
 var _net_position := Vector3.ZERO
 var _net_yaw := 0.0
@@ -99,6 +101,9 @@ func _ready() -> void:
 
 	if is_local:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		_arms_view = CharacterRig.new()
+		add_child(_arms_view)
+		_arms_view.setup_first_person(_model_index, camera)
 	else:
 		_build_puppet()
 	_last_position = global_position
@@ -106,7 +111,7 @@ func _ready() -> void:
 
 func _build_puppet() -> void:
 	# Le braqueur BUTIN, avec la couleur de ce joueur (pompon et poignets).
-	_model = RobberModel.new()
+	_model = CharacterRig.new()
 	_model.setup(_model_index)
 	add_child(_model)
 
@@ -146,6 +151,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("throw"):
 		if held and held.mass <= Tuning.LIFT_LIMIT:
 			throw_requested.emit()
+
+
+func _process(_delta: float) -> void:
+	if _arms_view:
+		# Nos propres bras : visibles et étirés vers l'objet quand on porte quelque chose.
+		_arms_view.animate_first_person(null if caught else held)
 
 
 func _physics_process(delta: float) -> void:

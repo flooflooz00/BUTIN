@@ -89,6 +89,14 @@ func _ready() -> void:
 	# Réglages, sauvegardés dès qu'on les change.
 	box.add_child(_slider("Volume", Settings.volume, 0.0, 1.0, _on_volume_changed))
 	box.add_child(_slider("Sensibilité de la souris", Settings.mouse_sensitivity, 0.3, 2.5, _on_sensitivity_changed))
+	var outlines := CheckBox.new()
+	outlines.text = "Contours style BUTIN"
+	outlines.button_pressed = Settings.outlines
+	outlines.add_theme_font_size_override("font_size", 18)
+	outlines.toggled.connect(func(on: bool) -> void:
+		Settings.outlines = on
+		Settings.save())
+	box.add_child(outlines)
 
 	_status = _label("", 17, Color(1.0, 0.75, 0.4))
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

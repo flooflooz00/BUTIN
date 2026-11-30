@@ -9,12 +9,8 @@ extends CharacterBody3D
 ## et chaque état a sa propre fonction dans _physics_process.
 
 const Tuning := preload("res://core/tuning.gd")
-const Props := preload("res://levels/props.gd")
-
-## Modèle du garde (Kenney Blocky Characters, CC0) : uniforme bleu marine avec badge.
-const MODEL := "kenney_characters/character-j"
-## Taille du modèle en mètres.
-const MODEL_HEIGHT := 1.8
+## Le garde BUTIN (fait dans Blender par tools/blender/garde.py), animé par code.
+const CharacterRig := preload("res://player/character_rig.gd")
 
 signal player_caught(player: Node3D)
 
@@ -62,7 +58,7 @@ var _cone: MeshInstance3D
 var _cone_mesh: ImmediateMesh
 var _flashlight: SpotLight3D
 var _icon: Label3D
-var _animations: AnimationPlayer
+var _rig: CharacterRig
 
 
 func setup(p_route: Array[Vector3], p_players: Array) -> void:
@@ -90,16 +86,9 @@ func _build_body() -> void:
 	add_child(col)
 
 	# Le personnage animé. Le modèle regarde vers +Z, le garde vers -Z : on le retourne.
-	var model := Props.model(MODEL, 1.0)
-	var model_size: Vector3 = model.get_meta("size")
-	model.scale = Vector3.ONE * MODEL_HEIGHT / model_size.y
-	model.rotation_degrees.y = 180.0
-	add_child(model)
-	_animations = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	if _animations:
-		for anim_name in ["idle", "walk", "sprint"]:
-			if _animations.has_animation(anim_name):
-				_animations.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
+	_rig = CharacterRig.new()
+	_rig.setup_guard()
+	add_child(_rig)
 
 	# Lampe torche et cône de vision, rangés ensemble pour les cacher quand il est assommé.
 	_visual = Node3D.new()
@@ -129,7 +118,7 @@ func _build_body() -> void:
 
 	# « ? » ou « ! » au-dessus de la tête.
 	_icon = Label3D.new()
-	_icon.position.y = 2.3
+	_icon.position.y = 2.5 # Au-dessus de la casquette.
 	_icon.font_size = 96
 	_icon.outline_size = 16
 	_icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -273,7 +262,6 @@ func take_hit(momentum: float) -> void:
 	_state_timer = 0.0
 	suspicion = 0.0
 	_path = PackedVector3Array()
-	_play("die") # Le garde tombe.
 	Sfx.play_3d_all("impact/impactPunch_heavy", global_position + Vector3.UP * 1.5, 2.0)
 
 
@@ -401,14 +389,11 @@ func _face(direction: Vector3, delta: float) -> void:
 
 func _update_look() -> void:
 	var knocked := state == State.KNOCKED_OUT
-	if not knocked:
-		var speed := Vector2(velocity.x, velocity.z).length()
-		if speed > Tuning.GUARD_INVESTIGATE_SPEED + 0.1:
-			_play("sprint", speed / Tuning.GUARD_RUN_SPEED)
-		elif speed > 0.2:
-			_play("walk", speed / Tuning.GUARD_WALK_SPEED * 0.7)
-		else:
-			_play("idle")
+	# Le personnage marche, court, tombe s'il est assommé, et braque sa lampe
+	# devant lui quand il cherche quelqu'un.
+	var speed := Vector2(velocity.x, velocity.z).length()
+	_rig.animate(get_physics_process_delta_time(), speed, false, null, knocked, state != State.PATROL)
+	_icon.position.y = 0.9 if knocked else 2.5 # Allongé, les « zzz » sont au ras du sol.
 	_cone.visible = not knocked
 	_flashlight.visible = not knocked
 	if not knocked:
@@ -465,15 +450,6 @@ func _draw_cone() -> void:
 	_cone_mesh.surface_end()
 
 
-## Joue une animation du modèle si elle n'est pas déjà en cours.
-func _play(anim_name: String, speed := 1.0) -> void:
-	if _animations == null or not _animations.has_animation(anim_name):
-		return
-	_animations.speed_scale = speed
-	if _animations.current_animation != anim_name:
-		_animations.play(anim_name, 0.2)
-
-
 ## Bruit de pas du garde : on l'entend arriver (plus vite et plus fort quand il court).
 func _footsteps(delta: float) -> void:
 	var speed := Vector2(velocity.x, velocity.z).length()
@@ -500,8 +476,6 @@ func net_apply(net: Array) -> void:
 	_net_position = net[0]
 	_net_yaw = net[1]
 	var new_state: State = net[2]
-	if new_state == State.KNOCKED_OUT and state != State.KNOCKED_OUT:
-		_play("die") # Le garde tombe.
 	state = new_state
 	suspicion = net[3]
 	if not _has_net_state:

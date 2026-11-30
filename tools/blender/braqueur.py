@@ -310,4 +310,5 @@ def main():
         print("APERCU OK", preview)
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,590 @@
+# Construit tout le décor et le butin de BUTIN dans Blender, et les exporte pour Godot.
+#
+# Usage (sans ouvrir Blender) :
+#   blender.exe --background --factory-startup --python tools/blender/decor.py -- <dossier_du_projet> [planche.png] [nom]
+#   (avec un nom, seul ce modèle est reconstruit ; la planche montre tous les modèles côte à côte)
+#
+# Chaque modèle est construit à sa taille finale, en mètres, dans la boîte
+# largeur (x) × profondeur (y) × hauteur (z), sa face avant vers -Y (vers +Z dans Godot).
+# Les tailles reprennent celles des anciens modèles : le plan de la villa ne change pas.
+#
+# Contenu 100 % original (CC0, voir CREDITS.md).
+
+import math
+import os
+import random
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from commun import *  # noqa: E402,F403
+
+R = math.radians
+
+
+def m(name, color, **kw):
+    return material(name, color, **kw)
+
+
+# =====================================================================================
+#  Meubles
+# =====================================================================================
+
+def rugRound(root, w, h, d):
+    cylinder("Tapis", w / 2, h, (0, 0, h / 2), m("Tapis_bordeaux", BORDEAUX), root, segments=24, bevel=0)
+    cylinder("Anneau", w * 0.36, h, (0, 0, h / 2 + 0.002), m("Tapis_moutarde", MOUTARDE), root, segments=24, bevel=0)
+    cylinder("Centre", w * 0.2, h, (0, 0, h / 2 + 0.004), m("Tapis_bordeaux", BORDEAUX), root, segments=24, bevel=0)
+
+
+def rugRectangle(root, w, h, d):
+    box("Tapis", (w, d, h), (0, 0, h / 2), m("Tapis_canard", BLEU_CANARD), root, bevel=0)
+    box("Bordure", (w - 0.2, d - 0.2, h), (0, 0, h / 2 + 0.002), m("Tapis_moutarde", MOUTARDE), root, bevel=0)
+    box("Milieu", (w - 0.4, d - 0.4, h), (0, 0, h / 2 + 0.004), m("Tapis_canard", BLEU_CANARD), root, bevel=0)
+
+
+def rugDoormat(root, w, h, d):
+    box("Paillasson", (w, d, h), (0, 0, h / 2), m("Coco", (0.58, 0.40, 0.18)), root, bevel=0)
+    text("Bienvenue", "BIENVENUE", 0.13, (0, 0, h + 0.002), m("Bois_fonce", BOIS_FONCE), root,
+         rotation=(0, 0, 0), extrude=0.002)
+
+
+def desk(root, w, h, d):
+    bois = m("Bois_fonce", BOIS_FONCE)
+    box("Plateau", (w, d, 0.07), (0, 0, h - 0.035), bois, root)
+    box("Cuir", (w * 0.7, d * 0.6, 0.01), (0, -0.02, h + 0.002), m("Cuir_vert", VERT_SAPIN), root, bevel=0.003)
+    for side in (-1, 1):
+        x = side * (w / 2 - w * 0.15)
+        box("Caisson", (w * 0.28, d * 0.92, h - 0.07), (x, 0, (h - 0.07) / 2), bois, root)
+        for i in range(3):
+            z = 0.15 + i * (h - 0.25) / 3
+            box("Tiroir", (w * 0.24, 0.03, (h - 0.3) / 3 - 0.02), (x, -d * 0.46 - 0.01, z + 0.08),
+                m("Bois_clair", BOIS_CLAIR), root, bevel=0.01)
+            ball("Bouton", 0.022, (x, -d * 0.46 - 0.04, z + 0.08), m("Or", OR, roughness=0.3, metallic=1.0), root)
+    box("Panneau", (w * 0.45, 0.04, h * 0.6), (0, d * 0.4, h - 0.07 - h * 0.3), bois, root)
+
+
+def chairDesk(root, w, h, d):
+    noir = m("Gris_fonce", GRIS_FONCE)
+    cuir = m("Cuir_bordeaux", BORDEAUX, roughness=0.5)
+    for i in range(5):
+        a = 2 * math.pi * i / 5
+        r = w * 0.22
+        box("Pied", (0.05, w * 0.42, 0.04), (math.sin(a) * r, math.cos(a) * r, 0.07), noir, root, rotation=(0, 0, -a))
+        ball("Roulette", 0.035, (math.sin(a) * w * 0.42, math.cos(a) * w * 0.42, 0.035), noir, root)
+    cylinder("Tige", 0.035, 0.42, (0, 0, 0.3), m("Inox", INOX, roughness=0.3, metallic=1.0), root)
+    box("Assise", (w * 0.8, d * 0.8, 0.12), (0, -0.02, 0.56), cuir, root, bevel=0.05)
+    box("Dossier", (w * 0.78, 0.14, h - 0.68), (0, d * 0.36, 0.62 + (h - 0.68) / 2), cuir, root, bevel=0.06)
+    for side in (-1, 1):
+        box("Accoudoir", (0.06, d * 0.55, 0.05), (side * w * 0.42, 0.0, 0.78), noir, root)
+        box("Support", (0.05, 0.05, 0.18), (side * w * 0.42, 0.0, 0.68), noir, root)
+
+
+def chair(root, w, h, d):
+    bois = m("Bois_clair", BOIS_CLAIR)
+    seat = 0.46
+    box("Assise", (w, d, 0.05), (0, 0, seat), bois, root)
+    box("Coussin", (w * 0.85, d * 0.8, 0.05), (0, -0.01, seat + 0.045), m("Coussin_rouge", ROUGE), root, bevel=0.02)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            box("Pied", (0.05, 0.05, seat), (x * (w / 2 - 0.035), y * (d / 2 - 0.035), seat / 2), bois, root, bevel=0.01)
+        box("Montant", (0.05, 0.05, h - seat), (x * (w / 2 - 0.035), d / 2 - 0.035, seat + (h - seat) / 2), bois, root, bevel=0.01)
+    for z in (h - 0.08, h - 0.28):
+        box("Barreau", (w - 0.04, 0.04, 0.09), (0, d / 2 - 0.035, z), bois, root, bevel=0.01)
+
+
+def tableCloth(root, w, h, d):
+    bois = m("Bois_fonce", BOIS_FONCE)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            box("Pied", (0.08, 0.08, h - 0.05), (x * (w / 2 - 0.12), y * (d / 2 - 0.12), (h - 0.05) / 2), bois, root, bevel=0.015)
+    box("Plateau", (w - 0.04, d - 0.04, 0.05), (0, 0, h - 0.04), bois, root)
+    box("Nappe", (w, d, 0.03), (0, 0, h - 0.005), m("Nappe", CREME), root, bevel=0.01)
+    box("Jupe", (w + 0.02, d + 0.02, 0.22), (0, 0, h - 0.12), m("Nappe", CREME), root, bevel=0.01)
+    box("Liseré", (w + 0.03, d + 0.03, 0.04), (0, 0, h - 0.2), m("Liseré_rouge", ROUGE), root, bevel=0.01)
+
+
+def tableCoffee(root, w, h, d):
+    bois = m("Bois_clair", BOIS_CLAIR)
+    box("Plateau", (w, d, 0.07), (0, 0, h - 0.035), bois, root, bevel=0.03)
+    box("Etagere", (w - 0.12, d - 0.12, 0.04), (0, 0, 0.12), bois, root)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            box("Pied", (0.07, 0.07, h - 0.07), (x * (w / 2 - 0.08), y * (d / 2 - 0.08), (h - 0.07) / 2), bois, root, bevel=0.015)
+    for i, color in enumerate((ROUGE, BLEU_CANARD, MOUTARDE)):
+        box("Magazine", (0.32, 0.24, 0.02), (-w * 0.25 + i * 0.03, 0.05 - i * 0.02, 0.15 + i * 0.02),
+            m("Magazine_%d" % i, color), root, bevel=0.004, rotation=(0, 0, R(8 * i - 6)))
+
+
+def _lamp_shade(root, radius_bottom, radius_top, height, z):
+    cylinder("Abat_jour", radius_bottom, height, (0, 0, z), m("Abat_jour", CREME, emission=1.2), root,
+             segments=12, radius_top=radius_top)
+
+
+def lampRoundTable(root, w, h, d):
+    cylinder("Pied", 0.1, 0.04, (0, 0, 0.02), m("Or", OR, roughness=0.3, metallic=1.0), root, segments=12)
+    lathe("Vase", [(0.06, 0.04), (0.11, 0.14), (0.1, 0.28), (0.03, 0.38), (0.02, 0.45)], (0, 0, 0),
+          m("Ceramique", BLEU_CANARD, roughness=0.4), root)
+    _lamp_shade(root, w / 2, w * 0.3, 0.24, h - 0.12)
+
+
+def lampRoundFloor(root, w, h, d):
+    cylinder("Socle", w * 0.45, 0.05, (0, 0, 0.025), m("Gris_fonce", GRIS_FONCE), root, segments=12)
+    cylinder("Tige", 0.022, h - 0.3, (0, 0, (h - 0.3) / 2), m("Or", OR, roughness=0.3, metallic=1.0), root, segments=8)
+    _lamp_shade(root, w / 2, w * 0.3, 0.32, h - 0.16)
+
+
+def lampSquareFloor(root, w, h, d):
+    box("Socle", (w * 0.9, d * 0.9, 0.05), (0, 0, 0.025), m("Gris_fonce", GRIS_FONCE), root)
+    cylinder("Tige", 0.022, h - 0.3, (0, 0, (h - 0.3) / 2), m("Gris_fonce", GRIS_FONCE), root, segments=8)
+    box("Abat_jour", (w, d, 0.36), (0, 0, h - 0.18), m("Abat_jour", CREME, emission=1.2), root, bevel=0.02)
+
+
+def lampSquareCeiling(root, w, h, d):
+    cylinder("Fil", 0.01, h - 0.2, (0, 0, h - (h - 0.2) / 2), m("Gris_fonce", GRIS_FONCE), root, segments=6)
+    box("Abat_jour", (w, d, 0.22), (0, 0, 0.11), m("Abat_jour", CREME, emission=2.0), root, bevel=0.02)
+
+
+BOOK_COLORS = (ROUGE, BLEU_CANARD, MOUTARDE, VERT_SAPIN, BORDEAUX, CREME, BLEU_NUIT)
+
+
+def bookcaseOpen(root, w, h, d):
+    bois = m("Bois_fonce", BOIS_FONCE)
+    t = 0.05
+    for side in (-1, 1):
+        box("Cote", (t, d, h), (side * (w / 2 - t / 2), 0, h / 2), bois, root, bevel=0.01)
+    box("Fond", (w, 0.03, h), (0, d / 2 - 0.015, h / 2), bois, root, bevel=0.0)
+    shelves = 5
+    rnd = random.Random(7)
+    for i in range(shelves):
+        z = 0.04 + i * (h - 0.08) / (shelves - 1)
+        box("Etagere", (w - 2 * t, d - 0.03, 0.04), (0, -0.015, z), bois, root, bevel=0.008)
+        if i == shelves - 1:
+            continue
+        x = -w / 2 + t + 0.01
+        while x < w / 2 - t - 0.08:
+            bw = rnd.uniform(0.045, 0.08)
+            bh = rnd.uniform(0.22, 0.3)
+            color = BOOK_COLORS[rnd.randrange(len(BOOK_COLORS))]
+            box("Livre", (bw, d * 0.7, bh), (x + bw / 2, -0.02, z + 0.02 + bh / 2), m("Livre_%s" % str(color), color), root, bevel=0.006)
+            x += bw + 0.006
+
+
+def bookcaseClosedWide(root, w, h, d):
+    bois = m("Bois_fonce", BOIS_FONCE)
+    box("Meuble", (w, d, h - 0.06), (0, 0, (h - 0.06) / 2), bois, root)
+    box("Corniche", (w + 0.04, d + 0.04, 0.06), (0, 0, h - 0.03), bois, root)
+    for i in range(4):
+        x = -w / 2 + w / 8 + i * w / 4
+        box("Porte", (w / 4 - 0.05, 0.03, h - 0.25), (x, -d / 2 - 0.01, (h - 0.06) / 2), m("Bois_clair", BOIS_CLAIR), root, bevel=0.012)
+        ball("Bouton", 0.025, (x + (0.08 if i % 2 == 0 else -0.08), -d / 2 - 0.04, h * 0.5), m("Or", OR, roughness=0.3, metallic=1.0), root)
+
+
+def pottedPlant(root, w, h, d):
+    lathe("Pot", [(0.12, 0.0), (0.17, 0.04), (0.2, 0.36), (0.22, 0.4), (0.19, 0.42)], (0, 0, 0), m("Terre_cuite", TERRE_CUITE), root)
+    cylinder("Terre", 0.18, 0.02, (0, 0, 0.39), m("Terre", BOIS_FONCE), root, segments=12, bevel=0)
+    rnd = random.Random(3)
+    for i in range(6):
+        z = 0.55 + i * (h - 0.75) / 5
+        r = 0.2 - i * 0.015
+        color = VERT_SAPIN if i % 2 else VERT_FEUILLE
+        ball("Feuillage", r, (rnd.uniform(-0.05, 0.05), rnd.uniform(-0.05, 0.05), z), m("Feuille_%d" % (i % 2), color), root,
+             scale=(1.0, 1.0, 0.8))
+    cylinder("Tige", 0.02, h * 0.5, (0, 0, 0.4 + h * 0.25), m("Tige", VERT_SAPIN), root, segments=6)
+
+
+KITCHEN = (0.47, 0.72, 0.64)  # Vert d'eau rétro
+
+
+def _kitchen_body(root, w, h, d, doors=2):
+    box("Plinthe", (w - 0.06, d - 0.08, 0.1), (0, 0.02, 0.05), m("Gris_fonce", GRIS_FONCE), root, bevel=0.01)
+    box("Caisson", (w - 0.02, d - 0.04, h - 0.16), (0, 0.02, 0.1 + (h - 0.16) / 2), m("Cuisine", KITCHEN), root)
+    box("Plan", (w, d, 0.06), (0, 0, h - 0.03), m("Plan_bois", BOIS_CLAIR), root, bevel=0.015)
+    for i in range(doors):
+        x = -w / 2 + w / (2 * doors) + i * w / doors
+        box("Porte", (w / doors - 0.05, 0.03, h - 0.28), (x, -d / 2 + 0.01, 0.12 + (h - 0.28) / 2 + 0.02),
+            m("Cuisine_porte", (0.55, 0.80, 0.72)), root, bevel=0.012)
+        box("Poignee", (0.12, 0.03, 0.025), (x, -d / 2 - 0.02, h - 0.24), m("Inox", INOX, roughness=0.3, metallic=1.0), root, bevel=0.008)
+
+
+def kitchenCabinet(root, w, h, d):
+    _kitchen_body(root, w, h, d)
+
+
+def kitchenSink(root, w, h, d):
+    top = h - 0.09  # le robinet dépasse du plan de travail
+    _kitchen_body(root, w, top, d)
+    inox = m("Inox", INOX, roughness=0.3, metallic=1.0)
+    box("Evier", (w * 0.6, d * 0.55, 0.02), (0, -0.05, top + 0.002), m("Evier", GRIS_FONCE, roughness=0.4, metallic=0.6), root, bevel=0.01)
+    cylinder("Robinet", 0.025, 0.09, (0, d * 0.32, top + 0.045), inox, root, segments=8)
+    box("Bec", (0.04, 0.16, 0.03), (0, d * 0.25, h - 0.015), inox, root, bevel=0.01)
+
+
+def kitchenStove(root, w, h, d):
+    blanc = m("Email_blanc", BLANC, roughness=0.4)
+    box("Plinthe", (w - 0.06, d - 0.08, 0.1), (0, 0.02, 0.05), m("Gris_fonce", GRIS_FONCE), root, bevel=0.01)
+    box("Corps", (w - 0.02, d - 0.04, h - 0.1), (0, 0.02, 0.1 + (h - 0.1) / 2), blanc, root)
+    box("Porte_four", (w * 0.8, 0.03, h * 0.5), (0, -d / 2 + 0.01, 0.15 + h * 0.25), blanc, root, bevel=0.015)
+    box("Vitre_four", (w * 0.55, 0.02, h * 0.25), (0, -d / 2 - 0.01, 0.17 + h * 0.25), m("Vitre_noire", NOIR, roughness=0.2), root, bevel=0.01)
+    box("Poignee", (w * 0.6, 0.04, 0.03), (0, -d / 2 - 0.03, 0.15 + h * 0.5 - 0.03), m("Inox", INOX, roughness=0.3, metallic=1.0), root, bevel=0.01)
+    for i in range(4):
+        cylinder("Bouton", 0.025, 0.03, (-w * 0.3 + i * w * 0.2, -d / 2 - 0.01, h - 0.1), m("Noir", NOIR), root,
+                 segments=8, rotation=(R(90), 0, 0))
+    for x in (-1, 1):
+        for y in (-1, 1):
+            cylinder("Feu", 0.11 if y > 0 else 0.08, 0.02, (x * w * 0.22, y * d * 0.2, h + 0.0), m("Noir", NOIR), root, segments=12)
+
+
+def kitchenFridgeLarge(root, w, h, d):
+    blanc = m("Email_creme", (0.95, 0.92, 0.82), roughness=0.35)
+    box("Frigo", (w, d - 0.04, h), (0, 0.02, h / 2), blanc, root, bevel=0.08)
+    box("Joint", (0.015, 0.02, h - 0.2), (0, -d / 2 - 0.0, h / 2), m("Gris_fonce", GRIS_FONCE), root, bevel=0)
+    inox = m("Inox", INOX, roughness=0.3, metallic=1.0)
+    for side in (-1, 1):
+        box("Poignee", (0.04, 0.05, h * 0.45), (side * 0.07, -d / 2 - 0.03, h * 0.6), inox, root, bevel=0.015)
+    for i, color in enumerate((ROUGE, MOUTARDE, BLEU_CANARD)):
+        box("Aimant", (0.06, 0.02, 0.06), (w * 0.25 + (i - 1) * 0.1, -d / 2 - 0.005, h * 0.78 + (i % 2) * 0.08),
+            m("Aimant_%d" % i, color), root, bevel=0.01)
+    box("Dessin", (0.22, 0.01, 0.28), (-w * 0.25, -d / 2 - 0.005, h * 0.72), m("Papier", BLANC), root, bevel=0)
+    ball("Soleil_dessin", 0.05, (-w * 0.25, -d / 2 - 0.012, h * 0.78), m("Feutre_jaune", JAUNE), root, scale=(1, 0.2, 1))
+
+
+def loungeSofa(root, w, h, d):
+    velours = m("Velours", BLEU_CANARD, roughness=0.9)
+    coussin = m("Velours_clair", (0.12, 0.47, 0.55), roughness=0.9)
+    arm = 0.22
+    for x in (-1, 1):
+        for y in (-1, 1):
+            box("Pied", (0.06, 0.06, 0.1), (x * (w / 2 - 0.1), y * (d / 2 - 0.1), 0.05), m("Bois_fonce", BOIS_FONCE), root, bevel=0.01)
+    box("Base", (w, d, 0.3), (0, 0, 0.25), velours, root, bevel=0.06)
+    box("Dossier", (w, 0.24, h - 0.1), (0, d / 2 - 0.12, 0.1 + (h - 0.1) / 2), velours, root, bevel=0.09)
+    for side in (-1, 1):
+        box("Accoudoir", (arm, d, 0.62), (side * (w / 2 - arm / 2), 0, 0.41), velours, root, bevel=0.08)
+    seat_w = (w - 2 * arm) / 3
+    for i in range(3):
+        x = -w / 2 + arm + seat_w / 2 + i * seat_w
+        box("Coussin", (seat_w - 0.02, d - 0.3, 0.16), (x, -0.1, 0.47), coussin, root, bevel=0.06)
+    for side in (-1, 1):
+        box("Petit_coussin", (0.36, 0.14, 0.32), (side * (w / 2 - arm - 0.25), d / 2 - 0.3, 0.68), m("Coussin_moutarde", MOUTARDE), root,
+            bevel=0.06, rotation=(R(-12), 0, R(side * 8)))
+
+
+def cabinetTelevision(root, w, h, d):
+    bois = m("Bois_clair", BOIS_CLAIR)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            box("Pied", (0.05, 0.05, 0.12), (x * (w / 2 - 0.08), y * (d / 2 - 0.08), 0.06), m("Bois_fonce", BOIS_FONCE), root, bevel=0.01)
+    box("Meuble", (w, d, h - 0.12), (0, 0, 0.12 + (h - 0.12) / 2), bois, root)
+    for side in (-1, 1):
+        box("Porte", (w * 0.3, 0.03, h - 0.24), (side * w * 0.32, -d / 2 - 0.0, 0.12 + (h - 0.12) / 2), m("Bois_fonce", BOIS_FONCE), root, bevel=0.012)
+    box("Niche", (w * 0.3, 0.02, h - 0.3), (0, -d / 2 + 0.02, 0.12 + (h - 0.12) / 2), m("Gris_fonce", GRIS_FONCE), root, bevel=0)
+
+
+def coatRackStanding(root, w, h, d):
+    bois = m("Bois_fonce", BOIS_FONCE)
+    for a in (0, 90):
+        box("Pied", (w * 0.9, 0.06, 0.05), (0, 0, 0.025), bois, root, rotation=(0, 0, R(a)))
+    cylinder("Mat", 0.03, h - 0.05, (0, 0, (h - 0.05) / 2), bois, root, segments=8)
+    for i in range(4):
+        a = R(45 + 90 * i)
+        box("Patere", (0.03, 0.18, 0.03), (math.sin(a) * 0.07, math.cos(a) * 0.07, h - 0.15), bois, root,
+            rotation=(R(-35), 0, -a))
+    # Un imperméable jaune et un chapeau : la panoplie du braqueur discret.
+    box("Imper", (0.36, 0.14, 0.75), (0, -0.12, h - 0.62), m("Imper_jaune", JAUNE), root, bevel=0.05)
+    cylinder("Chapeau", 0.09, 0.1, (0.0, 0.0, h - 0.02), m("Noir", NOIR), root, segments=10)
+    cylinder("Bord", 0.15, 0.015, (0.0, 0.0, h - 0.07), m("Noir", NOIR), root, segments=10)
+
+
+# =====================================================================================
+#  Jardin
+# =====================================================================================
+
+def _trunk(root, h, radius):
+    cylinder("Tronc", radius, h, (0, 0, h / 2), m("Ecorce", BOIS_FONCE), root, segments=8, radius_top=radius * 0.7)
+
+
+def tree_default(root, w, h, d):
+    _trunk(root, h * 0.45, 0.28)
+    for i, (z, s) in enumerate(((0.45, 0.42), (0.65, 0.36), (0.83, 0.26))):
+        ball("Feuillage", w * s, (0, 0, h * z + w * 0.05), m("Feuille_%d" % (i % 2), VERT_FEUILLE if i % 2 else VERT_SAPIN), root,
+             scale=(1.0, d / w, 0.85))
+
+
+def tree_detailed(root, w, h, d):
+    _trunk(root, h * 0.25, 0.25)
+    for i in range(3):
+        base = h * (0.2 + i * 0.24)
+        radius = w * (0.5 - i * 0.12)
+        cylinder("Etage", radius, h * 0.34, (0, 0, base + h * 0.17), m("Sapin_%d" % (i % 2), VERT_SAPIN if i % 2 == 0 else (0.12, 0.48, 0.30)),
+                 root, segments=8, radius_top=0.05)
+
+
+def tree_fat(root, w, h, d):
+    _trunk(root, h * 0.4, 0.32)
+    ball("Feuillage", w * 0.5, (0, 0, h * 0.62), m("Feuille_0", VERT_FEUILLE), root, subdivisions=1, scale=(1.0, d / w, 0.78))
+
+
+def tree_oak(root, w, h, d):
+    _trunk(root, h * 0.5, 0.3)
+    rnd = random.Random(11)
+    for i in range(5):
+        a = 2 * math.pi * i / 5
+        ball("Feuillage", w * 0.3, (math.sin(a) * w * 0.2, math.cos(a) * d * 0.2, h * 0.62 + rnd.uniform(-0.3, 0.4)),
+             m("Feuille_%d" % (i % 2), VERT_FEUILLE if i % 2 else VERT_SAPIN), root, scale=(1, 1, 0.85))
+    ball("Cime", w * 0.32, (0, 0, h * 0.8), m("Feuille_clair", VERT_CLAIR), root, scale=(1, 1, 0.8))
+
+
+def plant_bushDetailed(root, w, h, d):
+    rnd = random.Random(5)
+    for i in range(6):
+        a = 2 * math.pi * i / 6
+        ball("Buisson", w * 0.26, (math.sin(a) * w * 0.22, math.cos(a) * d * 0.22, h * 0.42 + rnd.uniform(-0.05, 0.08)),
+             m("Feuille_%d" % (i % 2), VERT_FEUILLE if i % 2 else VERT_SAPIN), root, scale=(1, 1, 0.8))
+    ball("Dessus", w * 0.3, (0, 0, h * 0.62), m("Feuille_clair", VERT_CLAIR), root, scale=(1, 1, 0.7))
+
+
+def _flower(root, w, h, d, color):
+    cylinder("Tige", 0.012, h * 0.8, (0, 0, h * 0.4), m("Tige", VERT_SAPIN), root, segments=6)
+    for side in (-1, 1):
+        ball("Feuille", 0.05, (side * 0.05, 0, h * 0.35), m("Feuille_0", VERT_FEUILLE), root, scale=(1.4, 0.5, 0.4))
+    for i in range(5):
+        a = 2 * math.pi * i / 5
+        ball("Petale", w * 0.17, (math.sin(a) * w * 0.2, math.cos(a) * d * 0.2, h - w * 0.15), m("Petale", color), root, scale=(1, 1, 0.5))
+    ball("Coeur", w * 0.12, (0, 0, h - w * 0.12), m("Coeur", MOUTARDE if color != MOUTARDE else BOIS_CLAIR), root)
+
+
+def flower_redA(root, w, h, d):
+    _flower(root, w, h, d, ROUGE)
+
+
+def flower_yellowA(root, w, h, d):
+    _flower(root, w, h, d, JAUNE)
+
+
+def flower_purpleA(root, w, h, d):
+    _flower(root, w, h, d, (0.55, 0.25, 0.80))
+
+
+def fence_planks(root, w, h, d):
+    clair = m("Bois_clair", BOIS_CLAIR)
+    fonce = m("Bois_fonce", BOIS_FONCE)
+    for z in (h * 0.3, h * 0.75):
+        box("Traverse", (w, 0.06, 0.1), (0, d * 0.25, z), fonce, root, bevel=0.015)
+    for side in (-1, 1):
+        box("Poteau", (0.14, 0.14, h), (side * (w / 2 - 0.07), 0, h / 2), fonce, root, bevel=0.02)
+    count = 12
+    for i in range(count):
+        x = -w / 2 + 0.2 + i * (w - 0.4) / (count - 1)
+        box("Planche", (0.2, 0.04, h * 0.92), (x, -d * 0.1, h * 0.46), clair, root, bevel=0.015)
+
+
+# =====================================================================================
+#  Camionnette de fuite
+# =====================================================================================
+
+def van(root, w, h, d):
+    jaune = m("Carrosserie", JAUNE, roughness=0.45)
+    noir = m("Noir", NOIR)
+    vitre = m("Vitre", (0.1, 0.16, 0.26), roughness=0.15, metallic=0.3)
+    wheel_r = 0.36
+    body_bottom = 0.28
+    cab = d * 0.3
+    # Partie arrière (la soute) et cabine plus basse à l'avant (-Y).
+    box("Soute", (w, d - cab, h - body_bottom), (0, cab / 2, body_bottom + (h - body_bottom) / 2), jaune, root, bevel=0.1)
+    box("Cabine", (w, cab + 0.1, h * 0.72 - body_bottom), (0, -d / 2 + cab / 2, body_bottom + (h * 0.72 - body_bottom) / 2), jaune, root, bevel=0.12)
+    box("Bande", (w + 0.01, d - 0.3, 0.18), (0, 0.0, body_bottom + 0.35), noir, root, bevel=0.02)
+    box("Pare_brise", (w - 0.2, 0.05, h * 0.25), (0, -d / 2 + 0.1, h * 0.58), vitre, root, bevel=0.02, rotation=(R(-18), 0, 0))
+    for side in (-1, 1):
+        box("Vitre_porte", (0.04, cab * 0.6, h * 0.22), (side * w / 2, -d / 2 + cab * 0.5, h * 0.55), vitre, root, bevel=0.01)
+        # Le déguisement : une fausse entreprise de déménagement.
+        text("Enseigne", "DÉMÉNAGEMENTS\nÉCLAIR", 0.22, (side * (w / 2 + 0.006), cab / 2 + 0.05, h * 0.68), noir, root,
+             rotation=(R(90), 0, R(90) * side), extrude=0.005)
+        for y in (-d / 2 + 0.65, d / 2 - 0.7):
+            cylinder("Roue", wheel_r, 0.28, (side * (w / 2 - 0.12), y, wheel_r), noir, root, segments=14, rotation=(0, R(90), 0))
+            cylinder("Enjoliveur", wheel_r * 0.5, 0.3, (side * (w / 2 - 0.12), y, wheel_r), m("Inox", INOX, roughness=0.3, metallic=1.0), root,
+                     segments=10, rotation=(0, R(90), 0))
+    for side in (-1, 1):
+        box("Phare", (0.28, 0.05, 0.14), (side * (w / 2 - 0.3), -d / 2 - 0.02, body_bottom + 0.42), m("Phare", CREME, emission=3.0), root, bevel=0.02)
+        box("Feu_arriere", (0.12, 0.05, 0.3), (side * (w / 2 - 0.12), d / 2 + 0.01, body_bottom + 0.55), m("Feu", ROUGE, emission=2.0), root, bevel=0.02)
+    box("Pare_choc_avant", (w + 0.04, 0.14, 0.18), (0, -d / 2 - 0.02, body_bottom + 0.1), noir, root, bevel=0.04)
+    box("Pare_choc_arriere", (w + 0.04, 0.14, 0.18), (0, d / 2 + 0.02, body_bottom + 0.1), noir, root, bevel=0.04)
+    box("Calandre", (w * 0.45, 0.04, 0.2), (0, -d / 2 - 0.03, body_bottom + 0.4), noir, root, bevel=0.02)
+    box("Joint_portes", (0.03, 0.03, h - body_bottom - 0.3), (0, d / 2 + 0.005, body_bottom + (h - body_bottom) / 2), noir, root, bevel=0)
+    text("Logo_arriere", "$", 0.5, (0, d / 2 + 0.015, h * 0.62), noir, root, rotation=(R(90), 0, R(180)), extrude=0.01)
+
+
+# =====================================================================================
+#  Butin (mis à la taille de l'objet par Godot)
+# =====================================================================================
+
+def piano(root, w, h, d):
+    laque = m("Laque_noire", (0.02, 0.02, 0.025), roughness=0.2)
+    leg_h = h * 0.5
+    body_h = h * 0.28
+    # Caisse : un rectangle à l'avant et une « queue » arrondie à l'arrière.
+    box("Caisse", (w, d * 0.55, body_h), (0, -d * 0.2, leg_h + body_h / 2), laque, root, bevel=0.04)
+    cylinder("Queue", w * 0.5, body_h, (0, d * 0.15, leg_h + body_h / 2), laque, root, segments=16, bevel=0.03)
+    # Couvercle ouvert, tenu par sa béquille.
+    box("Couvercle", (w * 0.95, d * 0.8, 0.03), (w * 0.05, d * 0.08, leg_h + body_h + 0.28), laque, root, bevel=0.01,
+        rotation=(0, R(-24), 0))
+    box("Bequille", (0.02, 0.02, 0.5), (w * 0.38, d * 0.05, leg_h + body_h + 0.2), m("Or", OR, roughness=0.3, metallic=1.0), root, bevel=0)
+    box("Clavier", (w * 0.85, d * 0.16, 0.06), (0, -d / 2 + d * 0.08, leg_h + body_h * 0.55), m("Touches", BLANC, roughness=0.3), root, bevel=0.01)
+    for i in range(14):
+        if i % 7 in (2, 6):
+            continue
+        box("Touche_noire", (0.025, d * 0.09, 0.025), (-w * 0.4 + i * w * 0.06 + w * 0.03, -d / 2 + d * 0.1, leg_h + body_h * 0.55 + 0.04),
+            laque, root, bevel=0)
+    for x, y in ((-w * 0.4, -d * 0.35), (w * 0.4, -d * 0.35), (0, d * 0.38)):
+        cylinder("Pied", 0.05, leg_h, (x, y, leg_h / 2), laque, root, segments=8, radius_top=0.07)
+    box("Pedalier", (0.18, 0.06, 0.2), (0, -d * 0.2, 0.15), laque, root, bevel=0.01)
+    for i in range(3):
+        box("Pedale", (0.03, 0.07, 0.015), (-0.05 + i * 0.05, -d * 0.25, 0.06), m("Or", OR, roughness=0.3, metallic=1.0), root, bevel=0)
+
+
+def safe(root, w, h, d):
+    acier = m("Acier", GRIS_FONCE, roughness=0.45, metallic=0.7)
+    box("Coffre", (w, d, h * 0.92), (0, 0, h * 0.08 + h * 0.46), acier, root, bevel=0.06)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            box("Patin", (0.08, 0.08, h * 0.08), (x * (w / 2 - 0.08), y * (d / 2 - 0.08), h * 0.04), m("Noir", NOIR), root, bevel=0.01)
+    box("Porte", (w * 0.8, 0.04, h * 0.75), (0, -d / 2 - 0.01, h * 0.54), m("Acier_clair", GRIS, roughness=0.4, metallic=0.8), root, bevel=0.03)
+    cylinder("Molette", w * 0.13, 0.05, (-w * 0.12, -d / 2 - 0.05, h * 0.6), m("Or", OR, roughness=0.3, metallic=1.0), root,
+             segments=16, rotation=(R(90), 0, 0))
+    cylinder("Poignee", 0.025, 0.12, (w * 0.22, -d / 2 - 0.08, h * 0.55), m("Inox", INOX, roughness=0.3, metallic=1.0), root,
+             segments=8, rotation=(R(90), 0, 0))
+    box("Levier", (0.04, 0.03, 0.2), (w * 0.22, -d / 2 - 0.14, h * 0.55), m("Inox", INOX, roughness=0.3, metallic=1.0), root, bevel=0.01)
+
+
+def painting(root, w, h, d):
+    # Une œuvre originale : un coucher de soleil sur des collines, en aplats de couleurs.
+    box("Cadre", (w, d, h), (0, 0, h / 2), m("Cadre_or", OR, roughness=0.35, metallic=0.8), root, bevel=0.02)
+    face = -d / 2 - 0.004
+    box("Ciel", (w * 0.84, 0.01, h * 0.8), (0, face, h / 2), m("Ciel_orange", (0.98, 0.55, 0.25)), root, bevel=0)
+    box("Ciel_haut", (w * 0.84, 0.012, h * 0.3), (0, face - 0.001, h * 0.75), m("Ciel_violet", (0.45, 0.22, 0.55)), root, bevel=0)
+    ball("Soleil", h * 0.12, (w * 0.15, face - 0.005, h * 0.52), m("Soleil", JAUNE, emission=0.5), root, scale=(1, 0.1, 1))
+    for i, (x, s, color) in enumerate(((-0.25, 0.35, VERT_SAPIN), (0.2, 0.3, (0.18, 0.40, 0.22)), (-0.02, 0.25, BLEU_NUIT))):
+        box("Colline", (w * s, 0.014, w * s), (w * x, face - 0.002 - i * 0.001, h * 0.18), m("Colline_%d" % i, color), root,
+            bevel=0, rotation=(0, R(45), 0))
+    box("Cache", (w, 0.03, h * 0.12), (0, face, h * 0.04), m("Cadre_or", OR, roughness=0.35, metallic=0.8), root, bevel=0.01)
+
+
+def vase(root, w, h, d):
+    profile = [(0.18, 0.0), (0.3, 0.08), (0.48, 0.35), (0.42, 0.62), (0.2, 0.82), (0.16, 0.92), (0.24, 1.0)]
+    lathe("Vase", [(r * w, z * h) for r, z in profile], (0, 0, 0), m("Porcelaine", BLANC, roughness=0.25), root, segments=16)
+    for z0, z1, r0, r1 in ((0.3, 0.38, 0.47, 0.48), (0.56, 0.62, 0.44, 0.42)):
+        lathe("Motif", [(r0 * w + 0.004, z0 * h), (r1 * w + 0.004, z1 * h)], (0, 0, 0), m("Bleu_ming", (0.10, 0.22, 0.65), roughness=0.25), root,
+              segments=16)
+
+
+def jewels(root, w, h, d):
+    box("Ecrin", (w, d, h * 0.55), (0, 0, h * 0.275), m("Velours_rouge", BORDEAUX, roughness=0.9), root, bevel=0.015)
+    box("Couvercle", (w, 0.02, h * 0.6), (0, d / 2, h * 0.55 + h * 0.28), m("Velours_rouge", BORDEAUX, roughness=0.9), root, bevel=0.008,
+        rotation=(R(-15), 0, 0))
+    gems = ((ROUGE, -0.3), (BLEU_CIEL, 0.0), (VERT_FEUILLE, 0.3))
+    for color, x in gems:
+        ball("Pierre", w * 0.1, (w * x, -d * 0.1, h * 0.6), m("Pierre_%s" % str(color), color, roughness=0.1, emission=0.4), root)
+    for i in range(10):
+        a = math.pi * i / 9
+        ball("Perle", w * 0.04, (math.cos(a) * w * 0.35, d * 0.15 - math.sin(a) * d * 0.2, h * 0.57), m("Or", OR, roughness=0.3, metallic=1.0), root)
+
+
+def watch(root, w, h, d):
+    gold = m("Or", OR, roughness=0.3, metallic=1.0)
+    box("Bracelet", (w * 0.4, d, h * 0.3), (0, 0, h * 0.15), gold, root, bevel=0.005)
+    cylinder("Boitier", w * 0.4, h * 0.7, (0, 0, h * 0.35), gold, root, segments=16, bevel=0.005)
+    cylinder("Cadran", w * 0.32, 0.005, (0, 0, h * 0.7 + 0.002), m("Cadran", CREME, roughness=0.3), root, segments=16, bevel=0)
+    box("Aiguille", (0.006, w * 0.26, 0.004), (0, w * 0.1, h * 0.71), m("Noir", NOIR), root, bevel=0)
+    box("Aiguille2", (w * 0.2, 0.006, 0.004), (w * 0.08, 0, h * 0.712), m("Noir", NOIR), root, bevel=0)
+
+
+def console(root, w, h, d):
+    box("Console", (w, d, h * 0.7), (0, 0, h * 0.35), m("Plastique_blanc", BLANC, roughness=0.4), root, bevel=0.02)
+    box("Dessus", (w * 0.9, d * 0.9, 0.01), (0, 0, h * 0.7), m("Plastique_noir", NOIR, roughness=0.3), root, bevel=0)
+    box("Voyant", (w * 0.3, 0.01, 0.015), (-w * 0.25, -d / 2 - 0.003, h * 0.4), m("Voyant", BLEU_CIEL, emission=4.0), root, bevel=0)
+    # La manette posée dessus.
+    box("Manette", (w * 0.4, d * 0.25, h * 0.25), (w * 0.15, -d * 0.05, h * 0.82), m("Plastique_noir", NOIR, roughness=0.3), root, bevel=0.02)
+    for x, color in ((0.27, ROUGE), (0.31, JAUNE)):
+        ball("Bouton", 0.012, (w * x, -d * 0.08, h * 0.96), m("Bouton_%s" % str(color), color), root)
+
+
+def television(root, w, h, d):
+    box("Ecran", (w, d * 0.25, h * 0.85), (0, 0, h * 0.15 + h * 0.425), m("Plastique_noir", NOIR, roughness=0.3), root, bevel=0.02)
+    box("Image", (w * 0.92, 0.01, h * 0.75), (0, -d * 0.125 - 0.004, h * 0.15 + h * 0.425), m("Image_tele", (0.15, 0.25, 0.55), emission=1.5), root, bevel=0)
+    box("Pied", (0.08, 0.08, h * 0.15), (0, 0, h * 0.075), m("Plastique_noir", NOIR, roughness=0.3), root, bevel=0.01)
+    box("Socle", (w * 0.4, d, 0.03), (0, 0, 0.015), m("Plastique_noir", NOIR, roughness=0.3), root, bevel=0.01)
+
+
+def laptop(root, w, h, d):
+    alu = m("Aluminium", INOX, roughness=0.35, metallic=0.8)
+    box("Base", (w, d * 0.6, 0.03), (0, -d * 0.2, 0.015), alu, root, bevel=0.008)
+    box("Clavier", (w * 0.85, d * 0.35, 0.005), (0, -d * 0.24, 0.031), m("Clavier", GRIS_FONCE), root, bevel=0)
+    box("Ecran", (w, 0.02, h * 0.95), (0, d * 0.15, h * 0.5), alu, root, bevel=0.008, rotation=(R(-15), 0, 0))
+    box("Image", (w * 0.88, 0.005, h * 0.8), (0, d * 0.135, h * 0.5), m("Image_portable", (0.2, 0.45, 0.75), emission=1.5), root, bevel=0,
+        rotation=(R(-15), 0, 0))
+
+
+# =====================================================================================
+
+# Tailles (largeur, hauteur, profondeur), en mètres, comme mesurées dans Godot.
+PROPS = {
+    "bookcaseClosedWide": (1.76, 1.74, 0.55), "bookcaseOpen": (0.88, 1.94, 0.55),
+    "cabinetTelevision": (1.76, 0.68, 0.55), "chair": (0.44, 1.03, 0.44), "chairDesk": (0.74, 1.34, 0.69),
+    "coatRackStanding": (0.6, 1.69, 0.6), "desk": (1.62, 0.85, 0.86), "fence_planks": (3.5, 1.21, 0.34),
+    "flower_purpleA": (0.32, 0.48, 0.36), "flower_redA": (0.32, 0.58, 0.36), "flower_yellowA": (0.32, 0.38, 0.36),
+    "kitchenCabinet": (0.95, 0.99, 0.99), "kitchenFridgeLarge": (1.14, 2.02, 0.89), "kitchenSink": (0.95, 1.08, 0.99),
+    "kitchenStove": (0.95, 0.99, 0.99), "lampRoundFloor": (0.33, 1.89, 0.39), "lampRoundTable": (0.33, 0.69, 0.39),
+    "lampSquareCeiling": (0.26, 0.51, 0.26), "lampSquareFloor": (0.26, 1.89, 0.26), "loungeSofa": (2.16, 1.01, 0.9),
+    "plant_bushDetailed": (2.11, 1.26, 2.11), "pottedPlant": (0.47, 1.44, 0.53), "rugDoormat": (0.94, 0.02, 0.52),
+    "rugRectangle": (3.45, 0.02, 2.02), "rugRound": (2.02, 0.02, 2.02), "tableCloth": (1.85, 0.72, 0.98),
+    "tableCoffee": (1.45, 0.51, 0.88), "tree_default": (3.96, 8.97, 3.43), "tree_detailed": (4.45, 7.0, 4.0),
+    "tree_fat": (3.96, 6.04, 3.43), "tree_oak": (3.36, 6.44, 3.88), "van": (2.1, 1.89, 3.85),
+}
+LOOT = {
+    "piano": (1.6, 1.1, 1.8), "safe": (0.8, 0.8, 0.8), "painting": (1.0, 0.8, 0.08), "vase": (0.4, 0.6, 0.4),
+    "jewels": (0.25, 0.14, 0.18), "watch": (0.15, 0.08, 0.15), "console": (0.5, 0.15, 0.4),
+    "television": (1.45, 0.95, 0.3), "laptop": (0.5, 0.3, 0.45),
+}
+
+
+def build(name, w, h, d, offset=(0, 0, 0)):
+    root = pivot(name)
+    globals()[name](root, w, h, d)
+    root.location = offset  # Les pièces suivent leur racine.
+    return root
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    project = argv[0] if argv else os.getcwd()
+    sheet = argv[1] if len(argv) > 1 else ""
+    only = argv[2] if len(argv) > 2 else ""
+
+    for folder, table in (("butin_props", PROPS), ("butin_loot", LOOT)):
+        for name, (w, h, d) in table.items():
+            if only and name != only:
+                continue
+            reset()
+            root = build(name, w, h, d)
+            export_glb(root, os.path.join(project, "assets", folder, name + ".glb"))
+    print("EXPORT OK")
+
+    if sheet:
+        # Planche : tous les modèles alignés (sauf les arbres et la camionnette, trop grands).
+        reset()
+        x = 0.0
+        row = 0
+        names = [n for n in list(PROPS) + list(LOOT) if not n.startswith("tree") and n not in ("van", "fence_planks", "rugRectangle")]
+        all_sizes = {**PROPS, **LOOT}
+        for name in names:
+            w, h, d = all_sizes[name]
+            if x + w > 9.0:
+                x = 0.0
+                row += 1
+            build(name, w, h, d, (x + w / 2 - 4.5, row * 2.6, 0))
+            x += w + 0.35
+        box("Sol", (14, 14, 0.05), (0, 4, -0.025), material("Sol", (0.22, 0.18, 0.16)), None, bevel=0)
+        preview_setup((0.0, -9.5, 6.5), (0.0, 2.6, 0.6), lens=32)
+        render(sheet)
+        print("PLANCHE OK")
+
+
+if __name__ == "__main__":
+    main()

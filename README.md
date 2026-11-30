@@ -13,7 +13,8 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
 - Trois entrées : la porte d'entrée, la porte de derrière (salle à manger), et une baie vitrée qu'on casse en lançant un objet dedans (bruyant !)
 - Écran titre, menu pause (Échap) avec volume et sensibilité de la souris, sauvegardés
 - La valeur de l'objet visé s'affiche au-dessus de lui ; l'argent perdu s'envole en rouge quand un objet s'abîme ; résumé du butin en fin de partie
-- Style low-poly de nuit : lumière chaude dedans, nuit bleutée dehors, butin coloré qui ressort
+- Graphismes 100 % originaux au style BUTIN : personnages, meubles, végétation, camionnette et butin faits dans Blender par script, contours de bande dessinée (désactivables dans le menu), nuit bleutée dehors et lumière chaude dedans
+- En portant un objet, on voit ses propres bras trop longs s'étirer jusqu'à lui
 - Sons : pas selon le sol (parquet, herbe, béton), chocs selon la matière (verre, métal, bois, plastique), casse, gardes qu'on entend arriver, « ? » et alerte, tic-tac des 10 dernières secondes
 - Déplacement à la première personne
 - Porter, traîner et lancer le butin (les objets lourds se traînent)
@@ -66,15 +67,15 @@ L'hôte simule tout (objets, gardes, chrono) et l'envoie aux autres 20 fois par 
 | `levels/` | Cartes, et `props.gd` pour poser les modèles 3D |
 | `ui/` | Interface |
 | `ai/` | Gardes |
-| `assets/` | Modèles 3D Kenney (CC0), voir `CREDITS.md` |
+| `assets/` | Modèles 3D BUTIN (originaux, faits dans Blender) et sons Kenney (CC0), voir `CREDITS.md` |
 | `tools/` | Petits scripts utilitaires, et `tools/blender/` : les modèles BUTIN construits dans Blender par script |
 | `net/` | Connexion réseau et salon d'attente (`net.gd`) |
 | `roles/` | À venir : la balance et le vote |
 
-Pour modifier le braqueur : changer `tools/blender/braqueur.py`, puis le régénérer avec Blender (sans l'ouvrir) :
+Pour modifier un modèle : changer son script dans `tools/blender/` (`braqueur.py`, `garde.py`, `decor.py`), puis le régénérer avec Blender, sans l'ouvrir :
 
 ```
-blender.exe --background --factory-startup --python tools/blender/braqueur.py -- <dossier_du_projet> [apercu.png]
+blender.exe --background --factory-startup --python tools/blender/decor.py -- <dossier_du_projet> [planche.png] [nom_du_modele]
 ```
 
 Les réglages d'équilibrage (durée, force, fragilité, vue et ouïe des gardes) sont tous dans `core/tuning.gd`.

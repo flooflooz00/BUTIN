@@ -1,20 +1,17 @@
 extends Node3D
 ## « La villa du notaire ».
 ## Tout est construit par le code pour pouvoir modifier la carte facilement :
-## les murs, sols et toit sont des blocs, les meubles et la végétation des modèles Kenney (CC0).
+## les murs, sols et toit sont des blocs, les meubles, la végétation et le butin des modèles BUTIN faits dans Blender (tools/blender/).
 ## Plan : maison de 16 x 12 m centrée sur l'origine, porte d'entrée au sud,
 ## bureau fermé au nord-ouest, cuisine au nord-est, salon au sud-est, camionnette garée au sud.
 
 const LootScript := preload("res://loot/loot_item.gd")
-const LootModels := preload("res://loot/loot_models.gd")
 const ZoneScript := preload("res://core/extraction_zone.gd")
 const Props := preload("res://levels/props.gd")
 const GlassScript := preload("res://levels/breakable_glass.gd")
 
 const WALL_HEIGHT := 3.0
 const WALL_THICKNESS := 0.2
-const FURNITURE := Props.FURNITURE_SCALE
-const NATURE := Props.NATURE_SCALE
 
 # Palette de la direction artistique : nuit bleutée dehors, lumière chaude dedans, butin vif.
 const COLOR_WALL := Color(0.85, 0.79, 0.69)
@@ -83,6 +80,10 @@ func _build_environment() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.1, 0.12, 0.25)
 	env.fog_density = 0.012
+	# Style BUTIN : couleurs un peu plus franches et contrastées.
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.18
+	env.adjustment_contrast = 1.06
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	add_child(world_env)
@@ -96,7 +97,7 @@ func _build_environment() -> void:
 
 	# Plafonniers : un modèle de lampe et une lumière chaude qui fait des ombres.
 	for pos in [Vector3(-4.0, 0.0, -3.5), Vector3(4.0, 0.0, -2.5), Vector3(0.0, 0.0, 3.0), Vector3(5.5, 0.0, 2.5)]:
-		var lamp := Props.place(self, "kenney_furniture/lampSquareCeiling", Vector3(pos.x, WALL_HEIGHT - 0.5, pos.z), 0.0, FURNITURE, false)
+		var lamp := Props.place(self, "butin_props/lampSquareCeiling", Vector3(pos.x, WALL_HEIGHT - 0.5, pos.z), 0.0, 1.0, false)
 		Props.no_shadows(lamp)
 		_light(Vector3(pos.x, WALL_HEIGHT - 0.6, pos.z), 1.5, 8.0, true)
 
@@ -250,7 +251,7 @@ func _glow(node: Node3D, color: Color, energy: float) -> void:
 # --- Meubles --------------------------------------------------------------------
 
 func _furniture(model: String, x: float, z: float, yaw := 0.0, y := 0.05, solid := true) -> Node3D:
-	return Props.place(self, "kenney_furniture/" + model, Vector3(x, y, z), yaw, FURNITURE, solid)
+	return Props.place(self, "butin_props/" + model, Vector3(x, y, z), yaw, 1.0, solid)
 
 
 func _build_furniture() -> void:
@@ -300,8 +301,8 @@ func _build_furniture() -> void:
 
 # --- Jardin -----------------------------------------------------------------------
 
-func _nature(model: String, x: float, z: float, yaw := 0.0, size := NATURE, collision := Vector3.ONE, solid := true) -> void:
-	Props.place(self, "kenney_nature/" + model, Vector3(x, 0.0, z), yaw, size, solid, collision)
+func _nature(model: String, x: float, z: float, yaw := 0.0, collision := Vector3.ONE, solid := true) -> void:
+	Props.place(self, "butin_props/" + model, Vector3(x, 0.0, z), yaw, 1.0, solid, collision)
 
 
 func _build_garden() -> void:
@@ -313,18 +314,18 @@ func _build_garden() -> void:
 		["tree_detailed", -5.0, -13.5], ["tree_fat", 6.0, -14.0], ["tree_default", 17.0, -3.0],
 	]
 	for t in trees:
-		_nature(t[0], t[1], t[2], randf() * 360.0, NATURE * 1.5, trunk)
+		_nature(t[0], t[1], t[2], randf() * 360.0, trunk)
 
 	# Haies devant la maison, de part et d'autre de la porte. Les buissons ne tournent que
 	# par quarts de tour : leur boîte de collision reste alignée et ne déborde pas sur l'entrée.
 	for x in [-6.8, -5.3, -3.8, -2.4, 2.4, 3.8, 5.3, 6.8]:
-		_nature("plant_bushDetailed", x, 6.9, randi_range(0, 3) * 90.0, NATURE, Vector3(0.8, 1.0, 0.8))
+		_nature("plant_bushDetailed", x, 6.9, randi_range(0, 3) * 90.0, Vector3(0.8, 1.0, 0.8))
 	# Fleurs au pied des haies.
 	var flowers := ["flower_redA", "flower_yellowA", "flower_purpleA"]
 	for i in 10:
 		var x := -7.0 + i * 1.55
 		if absf(x) > 1.9:
-			_nature(flowers[i % 3], x, 7.8, randf() * 360.0, 2.0, Vector3.ONE, false)
+			_nature(flowers[i % 3], x, 7.8, randf() * 360.0, Vector3.ONE, false)
 
 	# Clôture en bois autour du jardin (ouverte côté rue).
 	var segment := 3.5
@@ -341,14 +342,14 @@ func _build_garden() -> void:
 
 func _spawn_loot() -> void:
 	# nom, valeur ($), masse (kg), taille (m), fragilité, couleur, position, rotation, modèle
-	# modèle : un nom de loot_models.gd, ou un chemin vers un modèle Kenney.
+	# modèle : le nom d'un modèle de assets/butin_loot/ (fait dans Blender par tools/blender/decor.py).
 	_loot("Bijoux", 400, 0.5, Vector3(0.25, 0.14, 0.18), 0.3, Color(1.0, 0.85, 0.2), Vector3(-5.55, 0.97, -5.45), 0.0, "jewels")
 	_loot("Montre en or", 700, 0.3, Vector3(0.15, 0.08, 0.15), 0.8, Color(0.95, 0.75, 0.1), Vector3(-4.55, 0.95, -5.2), 0.0, "watch")
 	_loot("Vase Ming", 900, 4.0, Vector3(0.4, 0.6, 0.4), 2.0, Color(0.3, 0.5, 0.95), Vector3(4.0, 1.12, -2.2), 0.0, "vase")
 	_loot("Tableau", 1500, 6.0, Vector3(1.0, 0.8, 0.08), 1.2, Color(0.8, 0.3, 0.3), Vector3(-0.35, 0.46, -3.5), -90.0, "painting")
 	_loot("Console de jeu", 600, 3.0, Vector3(0.5, 0.15, 0.4), 1.0, Color(0.1, 0.1, 0.1), Vector3(5.4, 0.66, 2.0), 0.0, "console")
-	_loot("Télévision", 800, 18.0, Vector3(1.45, 0.95, 0.3), 1.5, Color(0.1, 0.1, 0.1), Vector3(7.6, 1.25, 2.0), -90.0, "kenney_furniture/televisionModern")
-	_loot("Ordinateur portable", 500, 2.0, Vector3(0.5, 0.3, 0.45), 1.2, Color(0.5, 0.5, 0.55), Vector3(-5.0, 1.05, -5.55), 0.0, "kenney_furniture/laptop")
+	_loot("Télévision", 800, 18.0, Vector3(1.45, 0.95, 0.3), 1.5, Color(0.1, 0.1, 0.1), Vector3(7.6, 1.25, 2.0), -90.0, "television")
+	_loot("Ordinateur portable", 500, 2.0, Vector3(0.5, 0.3, 0.45), 1.2, Color(0.5, 0.5, 0.55), Vector3(-5.0, 1.05, -5.55), 0.0, "laptop")
 	_loot("Coffre-fort", 5000, 120.0, Vector3(0.8, 0.8, 0.8), 0.0, Color(0.3, 0.32, 0.35), Vector3(-2.0, 0.45, -5.45), 0.0, "safe")
 	_loot("Piano à queue", 12000, 250.0, Vector3(1.6, 1.1, 1.8), 1.0, Color(0.05, 0.05, 0.05), Vector3(-4.5, 0.6, 3.0), 0.0, "piano")
 
@@ -356,10 +357,8 @@ func _spawn_loot() -> void:
 func _loot(item_name: String, value: int, mass: float, size: Vector3, fragility: float, color: Color, pos: Vector3,
 		yaw_degrees := 0.0, model := "") -> void:
 	var visual: Node3D = null
-	if model.begins_with("kenney_"):
-		visual = Props.fitted(model, size)
-	elif model != "":
-		visual = LootModels.build(model, size)
+	if model != "":
+		visual = Props.fitted("butin_loot/" + model, size)
 	var item: LootScript = LootScript.new()
 	# Nom et numéro fixes : le réseau désigne les objets par leur nom ou leur numéro.
 	item.loot_index = loot_items().size()
@@ -374,7 +373,7 @@ func _loot(item_name: String, value: int, mass: float, size: Vector3, fragility:
 # --- Camionnette et zone d'extraction ---------------------------------------------
 
 func _build_van() -> void:
-	Props.place(self, "kenney_cars/van", Vector3(0.0, 0.04, 16.0), 0.0, Props.CAR_SCALE)
+	Props.place(self, "butin_props/van", Vector3(0.0, 0.04, 16.0), 0.0, 1.0)
 	extraction_zone = ZoneScript.new()
 	extraction_zone.setup(Vector3(4.0, 2.0, 3.0))
 	extraction_zone.position = Vector3(0.0, 1.0, 12.25)

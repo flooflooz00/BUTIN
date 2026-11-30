@@ -1,13 +1,9 @@
 extends RefCounted
-## Outils pour poser les modèles 3D (assets Kenney, dossier assets/) dans un niveau construit par code.
+## Outils pour poser les modèles 3D (dossier assets/) dans un niveau construit par code.
 ## Chaque modèle est recentré : son origine est au milieu, posée au sol.
 
 const ASSET_PATH := "res://assets/%s.glb"
 
-## Échelles pour passer des modèles Kenney à des mètres réels.
-const FURNITURE_SCALE := 2.2
-const NATURE_SCALE := 3.5
-const CAR_SCALE := 1.4
 
 
 ## Crée le modèle à l'échelle donnée, centré et posé au sol (son pied est en y = 0).

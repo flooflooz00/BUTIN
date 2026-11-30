@@ -13,6 +13,7 @@ const PlayerScript := preload("res://player/player.gd")
 const HudScript := preload("res://ui/hud.gd")
 const MenuScript := preload("res://ui/menu.gd")
 const GuardScript := preload("res://ai/guard.gd")
+const PostFxScript := preload("res://core/post_fx.gd")
 
 ## Nombre d'images physiques entre deux envois réseau (60 / 3 = 20 envois par seconde).
 const NET_SEND_EVERY := 3
@@ -57,6 +58,9 @@ func _ready() -> void:
 
 	hud = HudScript.new()
 	add_child(hud)
+
+	# Le filtre « style BUTIN » (contours de bande dessinée).
+	add_child(PostFxScript.new())
 
 	menu = MenuScript.new()
 	add_child(menu)
