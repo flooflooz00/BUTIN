@@ -47,6 +47,9 @@ var guard_routes: Array = [
 
 
 func _ready() -> void:
+	# Même « hasard » sur tous les ordinateurs : en multijoueur, chacun construit la villa
+	# de son côté, et elle doit être identique partout (rotation des buissons, des arbres…).
+	seed(20261130)
 	_build_environment()
 	_build_ground()
 	_build_house()
@@ -160,6 +163,7 @@ func _build_house() -> void:
 	_wall(Vector2(t, 1.5), Vector2(-8.0, 5.25))
 	_block(Vector3(t, 0.8, 3.0), Vector3(-8.0, 2.6, 3.0), COLOR_WALL) # Linteau
 	var glass: GlassScript = GlassScript.new()
+	glass.name = "BaieVitree" # Nom fixe : le réseau désigne les objets par leur nom.
 	glass.setup(Vector3(0.06, 2.15, 3.0))
 	glass.position = Vector3(-8.0, 1.125, 3.0)
 	add_child(glass)
@@ -357,6 +361,9 @@ func _loot(item_name: String, value: int, mass: float, size: Vector3, fragility:
 	elif model != "":
 		visual = LootModels.build(model, size)
 	var item: LootScript = LootScript.new()
+	# Nom et numéro fixes : le réseau désigne les objets par leur nom ou leur numéro.
+	item.loot_index = loot_items().size()
+	item.name = "Butin_%d" % item.loot_index
 	item.setup(item_name, value, mass, size, fragility, color, visual)
 	item.sound_material = LOOT_MATERIALS.get(item_name, "soft")
 	item.position = pos

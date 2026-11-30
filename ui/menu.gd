@@ -1,15 +1,32 @@
 extends CanvasLayer
-## Menu du jeu : écran titre au lancement, et menu pause avec Échap.
+## Menu du jeu :
+## - écran titre au lancement (jouer seul, héberger ou rejoindre une partie) ;
+## - salon d'attente avant une partie à plusieurs ;
+## - menu pause avec Échap (en multijoueur, le jeu continue derrière).
 ## Il continue de fonctionner quand le jeu est en pause (process_mode = ALWAYS).
 
 signal play_pressed
 signal restart_pressed
+## Quitter la partie à plusieurs et revenir à l'écran titre.
+signal leave_pressed
 
 var _subtitle: Label
-var _play_button: Button
-var _restart_button: Button
+var _status: Label
 var _help: Label
 var _panel: Control
+# Écran titre.
+var _title_box: VBoxContainer
+var _name_field: LineEdit
+var _address_field: LineEdit
+# Salon d'attente.
+var _lobby_box: VBoxContainer
+var _lobby_list: Label
+var _start_button: Button
+# Menu pause.
+var _pause_box: VBoxContainer
+var _resume_button: Button
+var _restart_button: Button
+var _leave_button: Button
 
 
 func _ready() -> void:
@@ -22,53 +39,96 @@ func _ready() -> void:
 	_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_panel)
 
+	# Le menu est toujours centré dans la fenêtre, quelle que soit sa taille.
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_panel.add_child(center)
 	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_CENTER)
-	box.custom_minimum_size = Vector2(520, 0)
-	box.position = Vector2(-260, -290)
-	box.add_theme_constant_override("separation", 14)
-	_panel.add_child(box)
+	box.custom_minimum_size = Vector2(560, 0)
+	box.add_theme_constant_override("separation", 8)
+	center.add_child(box)
 
-	var title := _label("BUTIN", 110, Color(1.0, 0.8, 0.25))
-	box.add_child(title)
-	_subtitle = _label("", 26, Color(0.85, 0.85, 0.95))
+	box.add_child(_label("BUTIN", 72, Color(1.0, 0.8, 0.25)))
+	_subtitle = _label("", 22, Color(0.85, 0.85, 0.95))
 	box.add_child(_subtitle)
-	box.add_child(_spacer(16))
 
-	_play_button = _button("Jouer", _on_play)
-	box.add_child(_play_button)
+	# --- Écran titre ---
+	_title_box = _section(box)
+	_name_field = _field("Pseudo", Settings.player_name, 16)
+	_title_box.add_child(_row("Pseudo", _name_field))
+	_title_box.add_child(_button("Jouer seul", _on_play))
+	_title_box.add_child(_button("Héberger une partie", _on_host))
+	_address_field = _field("Adresse IP de l'hôte", Settings.join_address, 64)
+	var join_row := HBoxContainer.new()
+	join_row.add_theme_constant_override("separation", 8)
+	join_row.add_child(_address_field)
+	var join_button := _button("Rejoindre", _on_join)
+	join_button.custom_minimum_size.x = 180
+	join_row.add_child(join_button)
+	_title_box.add_child(join_row)
+
+	# --- Salon d'attente ---
+	_lobby_box = _section(box)
+	_lobby_list = _label("", 22, Color(1.0, 1.0, 1.0))
+	_lobby_box.add_child(_lobby_list)
+	_start_button = _button("Lancer la partie", func() -> void: Net.start_game())
+	_lobby_box.add_child(_start_button)
+	_lobby_box.add_child(_button("Quitter le salon", _on_leave_lobby))
+
+	# --- Menu pause ---
+	_pause_box = _section(box)
+	_resume_button = _button("Reprendre", _on_play)
+	_pause_box.add_child(_resume_button)
 	_restart_button = _button("Recommencer", func() -> void: restart_pressed.emit())
-	box.add_child(_restart_button)
+	_pause_box.add_child(_restart_button)
+	_leave_button = _button("Quitter la partie", func() -> void: leave_pressed.emit())
+	_pause_box.add_child(_leave_button)
+
 	box.add_child(_button("Quitter le jeu", func() -> void: get_tree().quit()))
-	box.add_child(_spacer(16))
 
 	# Réglages, sauvegardés dès qu'on les change.
 	box.add_child(_slider("Volume", Settings.volume, 0.0, 1.0, _on_volume_changed))
 	box.add_child(_slider("Sensibilité de la souris", Settings.mouse_sensitivity, 0.3, 2.5, _on_sensitivity_changed))
-	box.add_child(_spacer(10))
 
-	_help = _label("", 17, Color(0.75, 0.78, 0.9))
+	_status = _label("", 17, Color(1.0, 0.75, 0.4))
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_status)
+	_help = _label("", 15, Color(0.75, 0.78, 0.9))
 	_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_help)
+
+	Net.players_changed.connect(_refresh_lobby)
+	Net.status_changed.connect(func(text: String) -> void: _status.text = text)
 
 
 ## Écran titre, au lancement du jeu.
 func show_title() -> void:
 	_subtitle.text = "Le casse de la villa du notaire"
-	_play_button.text = "Jouer"
-	_restart_button.visible = false
-	_help.text = "Pille la villa et charge le butin dans la camionnette avant l'arrivée de la police. Les commandes sont rappelées en bas de l'écran pendant la partie."
-	_open()
+	_show_section(_title_box)
+	_help.text = "Pille la villa et charge le butin dans la camionnette avant l'arrivée de la police.\n" \
+		+ "À plusieurs : l'un héberge, les autres rejoignent avec son adresse IP (127.0.0.1 sur le même PC)."
+	# Message laissé par la partie précédente (l'hôte est parti…).
+	_status.text = str(Engine.get_meta("net_message", ""))
+	if Engine.has_meta("net_message"):
+		Engine.remove_meta("net_message")
+	_open(true)
 
 
 ## Menu pause, avec Échap pendant la partie.
 func show_pause(game_over: bool) -> void:
-	_subtitle.text = "Pause" if not game_over else "Partie terminée"
-	_play_button.text = "Reprendre"
-	_play_button.visible = not game_over
-	_restart_button.visible = true
-	_help.text = "Les gardes ne bougent plus tant que le menu est ouvert."
-	_open()
+	var online := Net.is_online()
+	_subtitle.text = "Partie terminée" if game_over else "Pause"
+	_show_section(_pause_box)
+	_resume_button.visible = not game_over
+	# En multijoueur, seul l'hôte peut recommencer la partie pour tout le monde.
+	_restart_button.visible = Net.is_host()
+	_leave_button.visible = online
+	_status.text = ""
+	if online:
+		_help.text = "Partie à plusieurs : le jeu continue pendant que ce menu est ouvert !"
+	else:
+		_help.text = "Les gardes ne bougent plus tant que le menu est ouvert."
+	_open(not online)
 
 
 func is_open() -> bool:
@@ -80,17 +140,67 @@ func close() -> void:
 	get_tree().paused = false
 
 
-func _open() -> void:
+func _open(pause_game: bool) -> void:
 	visible = true
-	get_tree().paused = true
+	get_tree().paused = pause_game
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	if _play_button.visible:
-		_play_button.grab_focus()
+
+
+func _show_section(section: Control) -> void:
+	for s in [_title_box, _lobby_box, _pause_box]:
+		s.visible = s == section
 
 
 func _on_play() -> void:
 	close()
 	play_pressed.emit()
+
+
+func _on_host() -> void:
+	_save_fields()
+	if Net.host_game():
+		_status.text = "Salon ouvert. Les autres joueurs peuvent te rejoindre avec l'adresse IP de cet ordinateur " \
+			+ "(127.0.0.1 sur le même ordinateur)."
+		_show_lobby()
+
+
+func _on_join() -> void:
+	_save_fields()
+	if Net.join_game(_address_field.text):
+		_show_lobby()
+
+
+func _on_leave_lobby() -> void:
+	Net.leave()
+	_status.text = ""
+	show_title()
+
+
+func _save_fields() -> void:
+	Settings.player_name = _name_field.text.strip_edges().left(16)
+	if Settings.player_name == "":
+		Settings.player_name = "Joueur"
+	Settings.join_address = _address_field.text.strip_edges()
+	Settings.save()
+	Net.my_name = Settings.player_name
+
+
+func _show_lobby() -> void:
+	_subtitle.text = "Salon d'attente"
+	_show_section(_lobby_box)
+	_help.text = "La partie commence quand l'hôte clique sur « Lancer la partie »."
+	_refresh_lobby()
+
+
+func _refresh_lobby() -> void:
+	if not _lobby_box.visible:
+		return
+	var lines := PackedStringArray()
+	for id in Net.player_ids():
+		if Net.players.has(id):
+			lines.append(("★ " if id == 1 else "• ") + Net.player_name(id))
+	_lobby_list.text = "Joueurs (%d/%d) :\n%s" % [lines.size(), Net.MAX_PLAYERS, "\n".join(lines)]
+	_start_button.visible = Net.is_host() and Net.is_online()
 
 
 func _on_volume_changed(value: float) -> void:
@@ -105,13 +215,20 @@ func _on_sensitivity_changed(value: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Échap referme le menu pause (pas l'écran titre).
-	if visible and event.is_action_pressed("ui_cancel") and _restart_button.visible and _play_button.visible:
+	# Échap referme le menu pause (pas l'écran titre ni le salon).
+	if visible and event.is_action_pressed("ui_cancel") and _pause_box.visible and _resume_button.visible:
 		get_viewport().set_input_as_handled()
 		_on_play()
 
 
 # --- Petits outils d'interface ----------------------------------------------------
+
+func _section(parent: Control) -> VBoxContainer:
+	var section := VBoxContainer.new()
+	section.add_theme_constant_override("separation", 8)
+	parent.add_child(section)
+	return section
+
 
 func _label(text: String, size: int, color: Color) -> Label:
 	var label := Label.new()
@@ -127,18 +244,33 @@ func _label(text: String, size: int, color: Color) -> Label:
 func _button(text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(0, 52)
-	button.add_theme_font_size_override("font_size", 24)
+	button.custom_minimum_size = Vector2(0, 44)
+	button.add_theme_font_size_override("font_size", 21)
 	button.pressed.connect(action)
 	return button
 
 
-func _slider(text: String, start: float, min_value: float, max_value: float, on_change: Callable) -> Control:
+func _field(placeholder: String, text: String, max_length: int) -> LineEdit:
+	var field := LineEdit.new()
+	field.placeholder_text = placeholder
+	field.text = text
+	field.max_length = max_length
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	field.add_theme_font_size_override("font_size", 20)
+	return field
+
+
+func _row(text: String, control: Control) -> Control:
 	var row := HBoxContainer.new()
 	var label := _label(text, 18, Color(0.85, 0.85, 0.95))
-	label.custom_minimum_size = Vector2(240, 0)
+	label.custom_minimum_size = Vector2(200, 0)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	row.add_child(label)
+	row.add_child(control)
+	return row
+
+
+func _slider(text: String, start: float, min_value: float, max_value: float, on_change: Callable) -> Control:
 	var slider := HSlider.new()
 	slider.min_value = min_value
 	slider.max_value = max_value
@@ -147,11 +279,5 @@ func _slider(text: String, start: float, min_value: float, max_value: float, on_
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.value_changed.connect(on_change)
-	row.add_child(slider)
-	return row
+	return _row(text, slider)
 
-
-func _spacer(height: float) -> Control:
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, height)
-	return spacer

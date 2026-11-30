@@ -1,6 +1,9 @@
 extends CharacterBody3D
-## Garde IA : patrouille, enquête sur les bruits, poursuit le joueur qu'il voit.
+## Garde IA : patrouille, enquête sur les bruits, poursuit les joueurs qu'il voit.
 ## Un objet lancé assez fort l'assomme pendant quelques secondes.
+##
+## En multijoueur, seul l'hôte fait réfléchir les gardes. Chez les autres joueurs,
+## le garde suit simplement la position et l'état envoyés par l'hôte.
 ##
 ## Fonctionne comme une « machine à états » : le garde est toujours dans UN état,
 ## et chaque état a sa propre fonction dans _physics_process.
@@ -13,7 +16,7 @@ const MODEL := "kenney_characters/character-j"
 ## Taille du modèle en mètres.
 const MODEL_HEIGHT := 1.8
 
-signal player_caught
+signal player_caught(player: Node3D)
 
 enum State { PATROL, INVESTIGATE, CHASE, KNOCKED_OUT }
 
@@ -28,7 +31,10 @@ const CONE_RAYS := 24
 const CONE_RAY_HEIGHT := 1.2
 
 var state: State = State.PATROL
-var player: CharacterBody3D
+## Tous les joueurs de la partie (le garde surveille chacun d'eux).
+var players: Array = []
+## Le joueur qu'il poursuit.
+var target: Node3D = null
 ## Points de patrouille, parcourus en aller-retour.
 var route: Array[Vector3] = []
 ## Jauge de soupçon : 0 = rien vu, 1 = alerte.
@@ -44,6 +50,11 @@ var _repath_timer := 0.0
 var _state_timer := 0.0
 var _last_known_position := Vector3.ZERO
 var _step_timer := 0.0
+# Chez un invité : dernière position reçue de l'hôte.
+var _net_position := Vector3.ZERO
+var _net_yaw := 0.0
+var _has_net_state := false
+var _last_position := Vector3.ZERO
 
 var _visual: Node3D
 var _cone_material: StandardMaterial3D
@@ -54,9 +65,9 @@ var _icon: Label3D
 var _animations: AnimationPlayer
 
 
-func setup(p_route: Array[Vector3], p_player: CharacterBody3D) -> void:
+func setup(p_route: Array[Vector3], p_players: Array) -> void:
 	route = p_route
-	player = p_player
+	players = p_players
 
 
 func _ready() -> void:
@@ -130,6 +141,9 @@ func _build_body() -> void:
 # --- Boucle principale -----------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	if not Net.is_host():
+		_follow_network(delta)
+		return
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	else:
@@ -177,8 +191,14 @@ func _process_investigate(delta: float) -> void:
 
 
 func _process_chase(delta: float) -> void:
-	if _can_see_player():
-		_last_known_position = player.global_position
+	if target == null or not is_instance_valid(target) or target.get("caught"):
+		# Il vient d'attraper (ou de perdre) ce joueur : y en a-t-il un autre en vue ?
+		target = _visible_player()
+		if target == null:
+			_start_investigate(_last_known_position)
+			return
+	if _can_see(target):
+		_last_known_position = target.global_position
 		_state_timer = 0.0
 	else:
 		_state_timer += delta
@@ -193,10 +213,14 @@ func _process_chase(delta: float) -> void:
 		_go_to(_last_known_position)
 	_follow_path(Tuning.GUARD_RUN_SPEED, delta)
 
-	var flat := player.global_position - global_position
-	flat.y = 0.0
-	if flat.length() <= Tuning.GUARD_CATCH_DISTANCE:
-		player_caught.emit()
+	# Il attrape tous les joueurs à portée de main, pas seulement celui qu'il poursuit.
+	for player in players:
+		if not is_instance_valid(player) or player.get("caught"):
+			continue
+		var flat: Vector3 = player.global_position - global_position
+		flat.y = 0.0
+		if flat.length() <= Tuning.GUARD_CATCH_DISTANCE:
+			player_caught.emit(player)
 
 
 func _process_knocked_out(delta: float) -> void:
@@ -219,15 +243,16 @@ func _start_patrol() -> void:
 
 func _start_investigate(point: Vector3) -> void:
 	if state == State.PATROL:
-		Sfx.play_3d("ui/question", global_position + Vector3.UP * 2.0, -4.0) # « Hein ? »
+		Sfx.play_3d_all("ui/question", global_position + Vector3.UP * 2.0, -4.0) # « Hein ? »
 	state = State.INVESTIGATE
 	_state_timer = 0.0
 	_go_to(point)
 
 
-func _start_chase() -> void:
-	Sfx.play_3d("ui/error", global_position + Vector3.UP * 2.0, 2.0) # Alerte : il t'a vu !
+func _start_chase(player: Node3D) -> void:
+	Sfx.play_3d_all("ui/error", global_position + Vector3.UP * 2.0, 2.0) # Alerte : il t'a vu !
 	state = State.CHASE
+	target = player
 	suspicion = 1.0
 	_state_timer = 0.0
 	_repath_timer = 0.0
@@ -249,7 +274,7 @@ func take_hit(momentum: float) -> void:
 	suspicion = 0.0
 	_path = PackedVector3Array()
 	_play("die") # Le garde tombe.
-	Sfx.play_3d("impact/impactPunch_heavy", global_position + Vector3.UP * 1.5, 2.0)
+	Sfx.play_3d_all("impact/impactPunch_heavy", global_position + Vector3.UP * 1.5, 2.0)
 
 
 func _on_noise(noise_position: Vector3, loudness: float) -> void:
@@ -261,9 +286,10 @@ func _on_noise(noise_position: Vector3, loudness: float) -> void:
 
 # --- Vision ------------------------------------------------------------------------
 
-## Fait monter la jauge de soupçon quand le joueur est visible, et la fait redescendre sinon.
+## Fait monter la jauge de soupçon quand un joueur est visible, et la fait redescendre sinon.
 func _watch_for_player(delta: float) -> void:
-	if _can_see_player():
+	var player := _visible_player()
+	if player:
 		var distance := global_position.distance_to(player.global_position)
 		# De près, on repère 3 fois plus vite qu'au bout du champ de vision.
 		var speed := lerpf(3.0, 1.0, distance / Tuning.GUARD_VISION_RANGE)
@@ -271,7 +297,7 @@ func _watch_for_player(delta: float) -> void:
 			speed *= 0.5
 		suspicion += delta * speed / Tuning.GUARD_DETECT_TIME
 		if suspicion >= 1.0:
-			_start_chase()
+			_start_chase(player)
 		elif suspicion >= 0.5 and state == State.PATROL:
 			# Il a cru voir quelque chose : il s'approche pour vérifier.
 			_start_investigate(player.global_position)
@@ -279,7 +305,21 @@ func _watch_for_player(delta: float) -> void:
 		suspicion = maxf(0.0, suspicion - delta * 0.3)
 
 
-func _can_see_player() -> bool:
+## Le joueur visible le plus proche, ou null si le garde ne voit personne.
+func _visible_player() -> Node3D:
+	var best: Node3D = null
+	var best_distance := INF
+	for player in players:
+		if not is_instance_valid(player) or player.get("caught") or not _can_see(player):
+			continue
+		var distance := global_position.distance_to(player.global_position)
+		if distance < best_distance:
+			best = player
+			best_distance = distance
+	return best
+
+
+func _can_see(player: Node3D) -> bool:
 	if player == null:
 		return false
 	var eye := global_position + Vector3(0.0, EYE_HEIGHT, 0.0)
@@ -397,8 +437,9 @@ func _draw_cone() -> void:
 	var origin := global_position + Vector3(0.0, CONE_RAY_HEIGHT, 0.0)
 	var half := deg_to_rad(Tuning.GUARD_VISION_HALF_ANGLE)
 	var exclude: Array[RID] = [get_rid()]
-	if player:
-		exclude.append(player.get_rid()) # Le joueur ne coupe pas son propre cône.
+	for player in players:
+		if is_instance_valid(player):
+			exclude.append(player.get_rid()) # Les joueurs ne coupent pas le cône.
 	var floor_y := 0.05 # Juste au-dessus du sol, pour ne pas clignoter avec lui.
 
 	var points: Array[Vector3] = []
@@ -437,6 +478,56 @@ func _play(anim_name: String, speed := 1.0) -> void:
 func _footsteps(delta: float) -> void:
 	var speed := Vector2(velocity.x, velocity.z).length()
 	if speed < 0.2 or not is_on_floor():
+		_step_timer = 0.0
+		return
+	_step_timer -= delta
+	if _step_timer <= 0.0:
+		var running := speed > Tuning.GUARD_INVESTIGATE_SPEED + 0.1
+		_step_timer = 0.3 if running else 0.55
+		var surface := Sfx.surface_at(get_world_3d(), global_position, [get_rid()])
+		Sfx.play_3d("impact/footstep_" + surface, global_position, -3.0 if running else -9.0)
+
+
+# --- Réseau ------------------------------------------------------------------------
+
+## L'état du garde envoyé par l'hôte : position, direction, état, soupçon.
+func net_state() -> Array:
+	return [global_position, rotation.y, state, suspicion]
+
+
+## Chez un invité : nouvel état reçu de l'hôte.
+func net_apply(net: Array) -> void:
+	_net_position = net[0]
+	_net_yaw = net[1]
+	var new_state: State = net[2]
+	if new_state == State.KNOCKED_OUT and state != State.KNOCKED_OUT:
+		_play("die") # Le garde tombe.
+	state = new_state
+	suspicion = net[3]
+	if not _has_net_state:
+		global_position = _net_position
+		rotation.y = _net_yaw
+		_last_position = global_position
+	_has_net_state = true
+
+
+## Chez un invité : le garde glisse vers la position reçue, et s'anime selon sa vitesse.
+func _follow_network(delta: float) -> void:
+	if not _has_net_state:
+		return
+	var t := minf(1.0, delta * 15.0)
+	global_position = global_position.lerp(_net_position, t)
+	rotation.y = lerp_angle(rotation.y, _net_yaw, t)
+	# La vitesse sert aux animations et aux bruits de pas.
+	velocity = (global_position - _last_position) / maxf(delta, 0.001)
+	_last_position = global_position
+	_footsteps_puppet(delta)
+	_update_look()
+
+
+func _footsteps_puppet(delta: float) -> void:
+	var speed := Vector2(velocity.x, velocity.z).length()
+	if speed < 0.2:
 		_step_timer = 0.0
 		return
 	_step_timer -= delta

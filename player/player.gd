@@ -1,7 +1,20 @@
 extends CharacterBody3D
-## Joueur à la première personne : se déplacer, porter, traîner et lancer le butin.
+## Un joueur : se déplacer, se baisser, porter, traîner et lancer le butin.
+##
+## Deux cas :
+## - le joueur LOCAL (celui qui joue sur cet ordinateur) : clavier, souris, caméra ;
+## - un « pantin » : un autre joueur de la partie, qu'on voit avec un personnage animé
+##   et qui suit les positions reçues par le réseau.
+##
+## Attraper, lâcher et lancer un objet sont des DEMANDES (signaux) : c'est l'hôte qui
+## décide et qui déplace l'objet (voir main.gd et loot_item.gd).
 
 const Tuning := preload("res://core/tuning.gd")
+const Props := preload("res://levels/props.gd")
+
+signal grab_requested(item: RigidBody3D)
+signal release_requested
+signal throw_requested
 
 const WALK_SPEED := 4.0
 const SPRINT_SPEED := 6.5
@@ -12,8 +25,6 @@ const GRAB_RANGE := 3.0
 const HOLD_DISTANCE := 1.8
 const THROW_IMPULSE_PER_KG := 8.0
 const MAX_THROW_IMPULSE := 60.0
-## Vitesse maximale (radians/s) à laquelle un objet tenu pivote pour suivre le joueur.
-const HELD_TURN_SPEED := 2.5
 ## Taille du joueur (m) debout et baissé, et hauteur de ses yeux.
 const STAND_HEIGHT := 1.8
 const CROUCH_HEIGHT := 1.0
@@ -22,18 +33,50 @@ const CROUCH_EYES := 0.85
 ## Hauteur (m) où les gardes cherchent le joueur : le haut du torse.
 const STAND_TARGET := 1.2
 const CROUCH_TARGET := 0.7
+## Personnages des joueurs (Kenney Blocky Characters, CC0), un par joueur.
+## Le « j » est réservé aux gardes.
+const MODELS := ["character-a", "character-e", "character-g", "character-k", "character-n", "character-r"]
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera: Camera3D
 var ray: RayCast3D
+## L'objet tenu (décidé par l'hôte), ou null.
 var held: RigidBody3D = null
+## Angle de l'objet tenu par rapport au joueur (un multiple d'un quart de tour).
+var held_yaw_offset := 0.0
+## Nombre de joueurs qui tiennent le même objet que nous (pour la vitesse de marche).
+var carriers := 1
 ## Vrai quand le joueur est baissé : plus petit, silencieux, et les gardes le repèrent moins vite.
 var crouching := false
+## Vrai quand un garde l'a attrapé : il devient spectateur.
+var caught := false
+## Identifiant réseau du joueur (1 = l'hôte, ou le joueur seul).
+var peer_id := 1
+var is_local := true
+var player_name := ""
+
 var _capsule: CapsuleShape3D
 var _collider: CollisionShape3D
 var _step_timer := 0.0
-## Angle de l'objet tenu par rapport au joueur (un multiple d'un quart de tour).
-var _held_yaw_offset := 0.0
+var _model_index := 0
+# Pantin : personnage animé, pseudo, et dernière position reçue.
+var _model: Node3D
+var _animations: AnimationPlayer
+var _name_label: Label3D
+var _net_position := Vector3.ZERO
+var _net_yaw := 0.0
+var _has_net_state := false
+var _last_position := Vector3.ZERO
+
+
+## À appeler avant d'ajouter le joueur à la scène.
+## model_index : numéro du joueur dans la partie (choisit son personnage).
+func setup(p_peer_id: int, p_is_local: bool, model_index: int, p_name: String) -> void:
+	peer_id = p_peer_id
+	is_local = p_is_local
+	_model_index = model_index
+	player_name = p_name
+	name = "Joueur_%d" % peer_id # Nom fixe : le même sur tous les ordinateurs.
 
 
 func _ready() -> void:
@@ -50,6 +93,7 @@ func _ready() -> void:
 	camera = Camera3D.new()
 	camera.position.y = STAND_EYES
 	camera.fov = 80.0
+	camera.current = is_local
 	add_child(camera)
 
 	ray = RayCast3D.new()
@@ -57,10 +101,40 @@ func _ready() -> void:
 	ray.add_exception(self)
 	camera.add_child(ray)
 
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if is_local:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else:
+		_build_puppet()
+	_last_position = global_position
+
+
+func _build_puppet() -> void:
+	# Le personnage animé. Le modèle regarde vers +Z, le joueur vers -Z : on le retourne.
+	_model = Props.model("kenney_characters/" + MODELS[_model_index % MODELS.size()], 1.0)
+	var model_size: Vector3 = _model.get_meta("size")
+	_model.scale = Vector3.ONE * STAND_HEIGHT / model_size.y
+	_model.rotation_degrees.y = 180.0
+	add_child(_model)
+	_animations = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if _animations:
+		for anim_name in ["idle", "walk", "sprint", "holding-both"]:
+			if _animations.has_animation(anim_name):
+				_animations.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
+
+	# Pseudo au-dessus de la tête.
+	_name_label = Label3D.new()
+	_name_label.text = player_name
+	_name_label.position.y = 2.15
+	_name_label.font_size = 40
+	_name_label.outline_size = 10
+	_name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_name_label.modulate = Color(1.0, 0.85, 0.3)
+	add_child(_name_label)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not is_local:
+		return
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		# Un clic reprend le contrôle de la souris après Échap.
 		var click := event as InputEventMouseButton
@@ -74,15 +148,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotate_y(-motion.relative.x * sensitivity)
 		camera.rotate_x(-motion.relative.y * sensitivity)
 		camera.rotation.x = clampf(camera.rotation.x, -1.4, 1.4)
-	elif event.is_action_pressed("grab"):
+	if caught:
+		return
+	if event.is_action_pressed("grab"):
 		_try_grab()
 	elif event.is_action_released("grab"):
-		release()
+		release_requested.emit()
 	elif event.is_action_pressed("throw"):
-		_throw()
+		if held and held.mass <= Tuning.LIFT_LIMIT:
+			throw_requested.emit()
 
 
 func _physics_process(delta: float) -> void:
+	if not is_local:
+		_follow_network(delta)
+		return
+	if caught:
+		return
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	elif Input.is_action_just_pressed("jump"):
@@ -92,7 +174,7 @@ func _physics_process(delta: float) -> void:
 	var step_loudness := 0.25 # Pour les gardes (0 = ils n'entendent rien).
 	var step_interval := 0.45 # Secondes entre deux pas.
 	var step_volume := -8.0 # Volume du bruit de pas pour le joueur (dB).
-	_update_crouch(delta)
+	_update_crouch(delta, Input.is_action_pressed("crouch"))
 	if crouching:
 		speed = CROUCH_SPEED
 		step_loudness = 0.0
@@ -103,9 +185,10 @@ func _physics_process(delta: float) -> void:
 		step_loudness = 0.6
 		step_interval = 0.32
 		step_volume = -2.0
-	if held:
-		# Plus l'objet est lourd, plus on avance lentement.
-		speed = minf(speed, clampf(Tuning.STRENGTH * 4.0 / held.mass, 0.8, WALK_SPEED))
+	if held and is_instance_valid(held):
+		# Plus l'objet est lourd, plus on avance lentement (à plusieurs, on va plus vite).
+		var strength := Tuning.STRENGTH * maxi(carriers, 1)
+		speed = minf(speed, clampf(strength * 4.0 / held.mass, 0.8, WALK_SPEED))
 
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input.x, 0.0, input.y)).normalized()
@@ -114,7 +197,6 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	_footsteps(delta, input.length() > 0.1, step_loudness, step_interval, step_volume)
-	_update_held()
 
 
 ## Le point du joueur que les gardes essaient de voir (plus bas quand il est baissé).
@@ -122,8 +204,25 @@ func aim_point() -> Vector3:
 	return global_position + Vector3(0.0, CROUCH_TARGET if crouching else STAND_TARGET, 0.0)
 
 
-func _update_crouch(delta: float) -> void:
-	if Input.is_action_pressed("crouch"):
+## Là où le joueur tient un objet : devant ses yeux.
+func hold_target() -> Vector3:
+	return camera.global_position - camera.global_transform.basis.z * HOLD_DISTANCE
+
+
+## Là où se trouvent les yeux du joueur, d'après la dernière position reçue
+## (un pantin glisse encore vers elle : l'hôte s'en sert pour vérifier les distances).
+func eyes_position() -> Vector3:
+	var base := global_position if is_local or not _has_net_state else _net_position
+	return base + Vector3(0.0, camera.position.y, 0.0)
+
+
+## Direction du regard (pour lancer un objet).
+func look_direction() -> Vector3:
+	return -camera.global_transform.basis.z
+
+
+func _update_crouch(delta: float, wants_crouch: bool) -> void:
+	if wants_crouch:
 		crouching = true
 	elif crouching and _can_stand_up():
 		crouching = false
@@ -157,66 +256,111 @@ func get_aimed() -> Object:
 	return ray.get_collider() if ray.is_colliding() else null
 
 
-func release() -> void:
-	if held == null:
-		return
-	if is_instance_valid(held):
-		remove_collision_exception_with(held)
-	held = null
-
-
 func _try_grab() -> void:
 	ray.force_raycast_update()
 	var target := ray.get_collider()
-	if target is RigidBody3D:
-		held = target as RigidBody3D
-		held.sleeping = false
+	if target is RigidBody3D and target.has_method("carry"):
+		grab_requested.emit(target)
+
+
+## L'objet tenu change (décidé par l'hôte). Le joueur ne se cogne pas à l'objet qu'il tient.
+func set_held(item: RigidBody3D) -> void:
+	if item == held:
+		return
+	if held and is_instance_valid(held):
+		remove_collision_exception_with(held)
+	held = item
+	if held:
+		add_collision_exception_with(held)
 		# L'objet tournera avec le joueur, calé sur le quart de tour le plus proche :
 		# face à une porte, un meuble se présente droit et passe sans se coincer.
-		var offset := _yaw_of(held) - global_rotation.y
-		_held_yaw_offset = snappedf(offset, PI / 2.0)
-		Sfx.play_3d("impact/impactSoft_medium", held.global_position, -12.0)
-		# Évite que le joueur pousse lui-même l'objet qu'il porte.
-		add_collision_exception_with(held)
+		var offset: float = held.call("yaw") - global_rotation.y
+		held_yaw_offset = snappedf(offset, PI / 2.0)
 
 
-func _throw() -> void:
-	if held == null or held.mass > Tuning.LIFT_LIMIT:
-		return
-	var body := held
-	release()
-	var impulse := minf(body.mass * THROW_IMPULSE_PER_KG, MAX_THROW_IMPULSE)
-	body.apply_central_impulse(-camera.global_transform.basis.z * impulse)
-	Sfx.play_3d("impact/impactSoft_heavy", body.global_position, -10.0, 0.2)
+## Attrapé par un garde : le joueur devient spectateur (invisible, il ne gêne plus personne).
+func set_caught(on: bool) -> void:
+	caught = on
+	if on:
+		set_held(null)
+		collision_layer = 0
+		collision_mask = 0
+		velocity = Vector3.ZERO
+		if _model:
+			_model.visible = false
+		if _name_label:
+			_name_label.visible = false
 
 
-func _update_held() -> void:
-	if held == null:
+# --- Réseau ------------------------------------------------------------------------
+
+## L'état du joueur local, envoyé aux autres : position, direction, regard, baissé.
+func net_state() -> Array:
+	return [global_position, rotation.y, camera.rotation.x, crouching]
+
+
+## Pantin : nouvel état reçu par le réseau.
+func net_apply(state: Array) -> void:
+	_net_position = state[0]
+	_net_yaw = state[1]
+	camera.rotation.x = state[2]
+	crouching = state[3]
+	if not _has_net_state:
+		global_position = _net_position
+		rotation.y = _net_yaw
+		_last_position = global_position
+	_has_net_state = true
+
+
+## Pantin : glisse en douceur vers la dernière position reçue, et anime le personnage.
+func _follow_network(delta: float) -> void:
+	if not _has_net_state:
 		return
-	if not is_instance_valid(held):
-		held = null
+	var t := minf(1.0, delta * 15.0)
+	global_position = global_position.lerp(_net_position, t)
+	rotation.y = lerp_angle(rotation.y, _net_yaw, t)
+	_update_crouch(delta, crouching)
+
+	var moved := global_position - _last_position
+	_last_position = global_position
+	var speed := Vector2(moved.x, moved.z).length() / maxf(delta, 0.001)
+	if caught:
 		return
-	var target := camera.global_position - camera.global_transform.basis.z * HOLD_DISTANCE
-	var to_target := target - held.global_position
-	if to_target.length() > GRAB_RANGE + 1.5:
-		release() # L'objet est resté coincé : on le lâche.
+	# Bruit de pas du pantin (chacun les entend chez soi ; les gardes, eux, ont déjà
+	# été prévenus par l'ordinateur de ce joueur).
+	var interval := 0.6 if crouching else (0.32 if speed > WALK_SPEED + 0.5 else 0.45)
+	var volume := -20.0 if crouching else (-2.0 if speed > WALK_SPEED + 0.5 else -8.0)
+	_footsteps(delta, speed > 0.5, 0.0, interval, volume)
+	_animate(speed)
+
+
+func _animate(speed: float) -> void:
+	if _model == null:
 		return
-	var max_speed := clampf(Tuning.STRENGTH * 4.0 / held.mass, 0.8, 10.0)
-	var desired := to_target * 12.0
-	if desired.length() > max_speed:
-		desired = desired.normalized() * max_speed
-	if held.mass > Tuning.LIFT_LIMIT:
-		# Trop lourd pour être soulevé seul : on le traîne au sol.
-		desired.y = held.linear_velocity.y
-	held.linear_velocity = desired
-	# Il pivote pour garder le même angle par rapport au joueur, et ne bascule pas.
-	var yaw_error := wrapf(global_rotation.y + _held_yaw_offset - _yaw_of(held), -PI, PI)
-	var turn := clampf(yaw_error * 8.0, -HELD_TURN_SPEED, HELD_TURN_SPEED)
-	held.angular_velocity = Vector3(held.angular_velocity.x * 0.8, turn, held.angular_velocity.z * 0.8)
+	# Baissé : le personnage est tassé.
+	var model_size: Vector3 = _model.get_meta("size")
+	var base := STAND_HEIGHT / model_size.y
+	_model.scale = Vector3(base, base * (0.6 if crouching else 1.0), base)
+	if _animations == null:
+		return
+	var anim := "idle"
+	var anim_speed := 1.0
+	if held:
+		anim = "holding-both"
+	elif speed > WALK_SPEED + 0.5:
+		anim = "sprint"
+		anim_speed = speed / SPRINT_SPEED
+	elif speed > 0.3:
+		anim = "walk"
+		anim_speed = speed / WALK_SPEED
+	if _animations.has_animation(anim):
+		_animations.speed_scale = anim_speed
+		if _animations.current_animation != anim:
+			_animations.play(anim, 0.2)
 
 
 func _footsteps(delta: float, moving: bool, loudness: float, interval: float, volume_db: float) -> void:
-	if not moving or not is_on_floor():
+	if not moving or (is_local and not is_on_floor()):
 		_step_timer = 0.0
 		return
 	_step_timer -= delta
@@ -226,9 +370,3 @@ func _footsteps(delta: float, moving: bool, loudness: float, interval: float, vo
 		Sfx.play_3d("impact/footstep_" + surface, global_position, volume_db)
 		if loudness > 0.0:
 			NoiseBus.emit_noise(global_position, loudness)
-
-
-## Direction horizontale d'un objet (angle autour de l'axe vertical), même s'il est penché.
-func _yaw_of(body: Node3D) -> float:
-	var forward := body.global_transform.basis.z
-	return atan2(forward.x, forward.z)

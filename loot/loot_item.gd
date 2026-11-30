@@ -1,10 +1,13 @@
 extends RigidBody3D
 ## Un objet de butin : il a une valeur, une fragilité, et perd de la valeur quand il se cogne.
+##
+## En multijoueur, seul l'hôte le simule (chutes, chocs, dégâts). Chez les autres joueurs,
+## il est figé et suit simplement les positions envoyées par l'hôte.
 
 const Tuning := preload("res://core/tuning.gd")
 
-signal value_changed(item: RigidBody3D)
-signal broke(item: RigidBody3D)
+## Vitesse maximale (radians/s) à laquelle un objet tenu pivote pour suivre ses porteurs.
+const HELD_TURN_SPEED := 2.5
 
 var item_name := "Objet"
 var base_value := 100
@@ -14,6 +17,8 @@ var fragility := 1.0
 var is_broken := false
 ## Matière pour le son des chocs : "glass", "metal", "wood", "plastic" ou "soft".
 var sound_material := "soft"
+## Numéro de l'objet dans la villa (le même sur tous les ordinateurs).
+var loot_index := 0
 
 var _last_speed := 0.0
 ## Délai de grâce au démarrage : les objets se posent sans s'abîmer.
@@ -22,6 +27,9 @@ var _visual: Node3D
 var _size := Vector3.ONE
 ## Étiquette « 1500 $ » affichée au-dessus de l'objet quand le joueur le regarde.
 var _value_label: Label3D
+## Chez les invités : la dernière position reçue de l'hôte, vers laquelle l'objet glisse.
+var _net_transform := Transform3D()
+var _has_net_transform := false
 
 
 ## visual : le modèle 3D de l'objet, déjà à la bonne taille. Sans modèle, on affiche une boîte de la couleur donnée.
@@ -58,16 +66,37 @@ func setup(p_name: String, p_value: int, p_mass: float, size: Vector3, p_fragili
 	_value_label.visible = false
 	add_child(_value_label)
 
-	# Nécessaire pour détecter les chocs.
-	contact_monitor = true
-	max_contacts_reported = 4
-	body_entered.connect(_on_body_entered)
+	if Net.is_host():
+		# Nécessaire pour détecter les chocs.
+		contact_monitor = true
+		max_contacts_reported = 4
+		body_entered.connect(_on_body_entered)
+	else:
+		# Chez un invité, l'objet ne tombe pas tout seul : il suit l'hôte.
+		freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+		freeze = true
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _has_net_transform:
+		# Glisse en douceur vers la position envoyée par l'hôte (20 fois par seconde).
+		var t := minf(1.0, delta * 15.0)
+		var current := global_transform
+		var rotation_now := current.basis.get_rotation_quaternion()
+		var rotation_target := _net_transform.basis.get_rotation_quaternion()
+		global_transform = Transform3D(Basis(rotation_now.slerp(rotation_target, t)),
+			current.origin.lerp(_net_transform.origin, t))
 	if _value_label.visible:
 		# L'étiquette reste au-dessus de l'objet, même s'il tourne.
 		_value_label.global_position = global_position + Vector3.UP * (_size.length() / 2.0 + 0.2)
+
+
+## Chez un invité : nouvelle position reçue de l'hôte.
+func net_apply(position_now: Vector3, rotation_now: Quaternion) -> void:
+	_net_transform = Transform3D(Basis(rotation_now), position_now)
+	if not _has_net_transform:
+		global_transform = _net_transform
+	_has_net_transform = true
 
 
 ## Affiche ou cache la valeur au-dessus de l'objet (quand le joueur le regarde).
@@ -99,6 +128,11 @@ func is_heavy() -> bool:
 	return mass > Tuning.LIFT_LIMIT
 
 
+## Nombre de porteurs qu'il faut pour soulever l'objet (au-delà, on le traîne).
+func lifters_needed() -> int:
+	return int(ceil(mass / Tuning.LIFT_LIMIT))
+
+
 func describe() -> String:
 	if is_broken:
 		return "%s — CASSÉ (0 $)" % item_name
@@ -106,11 +140,47 @@ func describe() -> String:
 	if value < base_value:
 		text += "  (abîmé, valait %d $)" % base_value
 	if is_heavy():
-		text += "\nTrop lourd : il faut le traîner (ou être plusieurs)"
+		text += "\nTrop lourd : il faut le traîner, ou le porter à %d" % lifters_needed()
 	elif fragility >= 1.5:
 		text += "\nFragile !"
 	return text
 
+
+# --- Transport (calculé par l'hôte) ------------------------------------------------
+
+## Déplace l'objet vers les mains de ceux qui le tiennent. Appelé par l'hôte à chaque image.
+## holders : les joueurs qui le tiennent. À plusieurs, leurs forces s'additionnent.
+func carry(holders: Array) -> void:
+	var target := Vector3.ZERO
+	for holder in holders:
+		target += holder.call("hold_target")
+	target /= holders.size()
+
+	var strength := Tuning.STRENGTH * holders.size()
+	var max_speed := clampf(strength * 4.0 / mass, 0.8, 10.0)
+	var desired := (target - global_position) * 12.0
+	if desired.length() > max_speed:
+		desired = desired.normalized() * max_speed
+	if holders.size() < lifters_needed():
+		# Pas assez de bras pour le soulever : on le traîne au sol.
+		desired.y = linear_velocity.y
+	linear_velocity = desired
+
+	# Il pivote pour garder le même angle par rapport au premier porteur, et ne bascule pas.
+	var leader: Node3D = holders[0]
+	var wanted_yaw: float = leader.global_rotation.y + float(leader.get("held_yaw_offset"))
+	var yaw_error := wrapf(wanted_yaw - yaw(), -PI, PI)
+	var turn := clampf(yaw_error * 8.0, -HELD_TURN_SPEED, HELD_TURN_SPEED)
+	angular_velocity = Vector3(angular_velocity.x * 0.8, turn, angular_velocity.z * 0.8)
+
+
+## Direction horizontale de l'objet (angle autour de l'axe vertical), même s'il est penché.
+func yaw() -> float:
+	var forward := global_transform.basis.z
+	return atan2(forward.x, forward.z)
+
+
+# --- Chocs et dégâts (calculés par l'hôte) -----------------------------------------
 
 func _on_body_entered(body: Node) -> void:
 	if is_broken or _hit_cooldown > 0.0:
@@ -129,15 +199,28 @@ func _on_body_entered(body: Node) -> void:
 	NoiseBus.emit_noise(global_position, impact / 10.0)
 	if fragility <= 0.0:
 		return
-	var old_value := value
 	var loss := int(base_value * Tuning.DAMAGE_PER_SPEED * (impact - Tuning.SAFE_IMPACT_SPEED) * fragility)
-	value = maxi(0, value - maxi(loss, 1))
-	if value <= int(base_value * Tuning.BROKEN_RATIO):
+	var new_value := maxi(0, value - maxi(loss, 1))
+	var breaks := new_value <= int(base_value * Tuning.BROKEN_RATIO)
+	if breaks:
+		NoiseBus.emit_noise(global_position, 1.0)
+	# Tout le monde voit les dégâts (montant en rouge, objet cassé).
+	if Net.is_online():
+		_apply_damage.rpc(new_value, breaks)
+	else:
+		_apply_damage(new_value, breaks)
+
+
+## Appliqué chez tous les joueurs : nouvelle valeur, montant perdu en rouge, et casse éventuelle.
+@rpc("authority", "call_local", "reliable")
+func _apply_damage(new_value: int, breaks: bool) -> void:
+	var old_value := value
+	value = new_value
+	if breaks:
 		_break()
 		_popup("CASSÉ !  -%d $" % old_value, 64)
 	else:
 		_popup("-%d $" % (old_value - value), 48)
-	value_changed.emit(self)
 	if _value_label.visible:
 		set_highlighted(true) # Met à jour le montant affiché.
 
@@ -154,8 +237,6 @@ func _break() -> void:
 	broken_mat.albedo_color = Color(0.22, 0.22, 0.22)
 	broken_mat.roughness = 1.0
 	_set_material(_visual, broken_mat)
-	NoiseBus.emit_noise(global_position, 1.0)
-	broke.emit(self)
 
 
 func _set_material(node: Node, mat: Material) -> void:

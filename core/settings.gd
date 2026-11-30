@@ -8,6 +8,10 @@ const SAVE_PATH := "user://reglages.cfg"
 var volume := 0.8
 ## Multiplicateur de la sensibilité de la souris (1.0 = normal).
 var mouse_sensitivity := 1.0
+## Pseudo affiché au-dessus du personnage en multijoueur.
+var player_name := "Joueur"
+## Dernière adresse utilisée pour rejoindre une partie (127.0.0.1 = ce même ordinateur).
+var join_address := "127.0.0.1"
 
 
 func _ready() -> void:
@@ -15,6 +19,8 @@ func _ready() -> void:
 	if file.load(SAVE_PATH) == OK:
 		volume = float(file.get_value("audio", "volume", volume))
 		mouse_sensitivity = float(file.get_value("controles", "sensibilite_souris", mouse_sensitivity))
+		player_name = str(file.get_value("multijoueur", "pseudo", player_name))
+		join_address = str(file.get_value("multijoueur", "adresse", join_address))
 	apply()
 
 
@@ -28,4 +34,6 @@ func save() -> void:
 	var file := ConfigFile.new()
 	file.set_value("audio", "volume", volume)
 	file.set_value("controles", "sensibilite_souris", mouse_sensitivity)
+	file.set_value("multijoueur", "pseudo", player_name)
+	file.set_value("multijoueur", "adresse", join_address)
 	file.save(SAVE_PATH)

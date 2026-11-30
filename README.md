@@ -2,8 +2,12 @@
 
 Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous partez avec ce que vous portez… et l'un de vous travaille pour la police.
 
-## État actuel : prototype 0.4 (solo)
+## État actuel : prototype 0.5 (solo et multijoueur en réseau local)
 
+- Multijoueur de 2 à 6 joueurs en réseau local (ou sur le même PC) : un joueur héberge, les autres rejoignent avec son adresse IP
+  - on voit les autres joueurs (personnage animé et pseudo), on porte les gros objets à plusieurs (les forces s'additionnent)
+  - un joueur attrapé par un garde devient spectateur et regarde à travers les yeux de ses coéquipiers
+  - pour partir, tous les joueurs encore libres doivent être dans la zone de la camionnette
 - Carte « La villa du notaire » : maison meublée (bureau, cuisine, salle à manger, salon), jardin clôturé, rue et camionnette
 - Trois entrées : la porte d'entrée, la porte de derrière (salle à manger), et une baie vitrée qu'on casse en lançant un objet dedans (bruyant !)
 - Écran titre, menu pause (Échap) avec volume et sensibilité de la souris, sauvegardés
@@ -27,6 +31,15 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
 2. Clique sur **Importer**, choisis le fichier `project.godot` de ce dossier.
 3. Appuie sur **F5** (ou le bouton ▶ en haut à droite).
 
+## Jouer à plusieurs
+
+1. Un joueur clique sur **Héberger une partie**.
+2. Les autres tapent l'adresse IP de l'hôte et cliquent sur **Rejoindre**
+   (`127.0.0.1` pour une deuxième fenêtre sur le même ordinateur ; sinon l'adresse locale de l'hôte, par exemple `192.168.1.20`).
+3. Quand tout le monde est dans le salon, l'hôte clique sur **Lancer la partie**.
+
+L'hôte simule tout (objets, gardes, chrono) et l'envoie aux autres 20 fois par seconde. Le pare-feu Windows peut demander d'autoriser Godot la première fois : accepte pour le réseau privé. Steam remplacera plus tard la connexion par adresse IP.
+
 ## Commandes
 
 | Touche | Action |
@@ -39,7 +52,8 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
 | Clic droit | Lancer l'objet porté |
 | F (dans la zone verte) | Partir avec le butin |
 | Échap | Menu pause |
-| Entrée | Rejouer après la fin |
+| Entrée | Rejouer après la fin (l'hôte, en multijoueur) |
+| Clic gauche (spectateur) | Regarder un autre coéquipier |
 
 ## Organisation du code
 
@@ -53,6 +67,7 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
 | `ai/` | Gardes |
 | `assets/` | Modèles 3D Kenney (CC0), voir `CREDITS.md` |
 | `tools/` | Petits scripts utilitaires |
-| `roles/`, `net/` | À venir : balance, multijoueur |
+| `net/` | Connexion réseau et salon d'attente (`net.gd`) |
+| `roles/` | À venir : la balance et le vote |
 
 Les réglages d'équilibrage (durée, force, fragilité, vue et ouïe des gardes) sont tous dans `core/tuning.gd`.

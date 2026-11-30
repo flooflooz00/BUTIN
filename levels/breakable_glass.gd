@@ -49,15 +49,27 @@ func setup(size: Vector3) -> void:
 
 
 ## Appelé par un objet de butin qui heurte la vitre.
+## C'est l'hôte qui décide : la vitre casse alors chez tous les joueurs.
 func take_hit(momentum: float) -> void:
 	if _broken or momentum < Tuning.GLASS_BREAK_MOMENTUM:
+		return
+	NoiseBus.emit_noise(global_position, 1.0) # Tous les gardes à 14 m l'entendent.
+	if Net.is_online():
+		_shatter.rpc()
+	else:
+		_shatter()
+
+
+@rpc("authority", "call_local", "reliable")
+func _shatter() -> void:
+	if _broken:
 		return
 	_broken = true
 	Sfx.play_3d("impact/impactGlass_heavy", global_position, 6.0)
 	Sfx.play_3d("impact/impactGlass_medium", global_position, 4.0, 0.2)
-	NoiseBus.emit_noise(global_position, 1.0) # Tous les gardes à 14 m l'entendent.
 	_spawn_shards()
-	_wake_neighbours()
+	if Net.is_host():
+		_wake_neighbours()
 	queue_free()
 
 

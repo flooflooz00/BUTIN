@@ -40,6 +40,19 @@ func play_3d(family: String, position: Vector3, volume_db := 0.0, pitch_jitter :
 	player.play()
 
 
+## Comme play_3d, mais entendu par tous les joueurs de la partie (utilisé par l'hôte
+## pour les sons qu'il est seul à calculer : chocs des objets, gardes…).
+func play_3d_all(family: String, position: Vector3, volume_db := 0.0, pitch_jitter := 0.08) -> void:
+	play_3d(family, position, volume_db, pitch_jitter)
+	if Net.is_online():
+		_play_remote.rpc(family, position, volume_db, pitch_jitter)
+
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _play_remote(family: String, position: Vector3, volume_db: float, pitch_jitter: float) -> void:
+	play_3d(family, position, volume_db, pitch_jitter)
+
+
 ## Joue un son d'interface, entendu pareil partout (alerte, réussite…).
 func play_ui(family: String, volume_db := 0.0) -> void:
 	var stream := _pick(family)
@@ -54,6 +67,7 @@ func play_ui(family: String, volume_db := 0.0) -> void:
 
 
 ## Son de choc d'un objet selon sa matière et la force du choc (vitesse en m/s).
+## Entendu par tous les joueurs : seul l'hôte calcule les chocs.
 func play_impact(material: String, position: Vector3, impact_speed: float) -> void:
 	var base: String = IMPACT_BY_MATERIAL.get(material, "impact/impactSoft")
 	var strength := "light"
@@ -64,7 +78,7 @@ func play_impact(material: String, position: Vector3, impact_speed: float) -> vo
 	var family := "%s_%s" % [base, strength]
 	if _variants(family).is_empty(): # Toutes les matières n'ont pas les trois forces.
 		family = "%s_medium" % base
-	play_3d(family, position, clampf(-14.0 + impact_speed * 2.0, -14.0, 3.0))
+	play_3d_all(family, position, clampf(-14.0 + impact_speed * 2.0, -14.0, 3.0))
 
 
 ## Nature du sol sous un point : "wood", "grass" ou "concrete" (pour le bruit des pas).

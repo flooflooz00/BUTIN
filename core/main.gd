@@ -1,6 +1,11 @@
 extends Node3D
-## Point d'entrée du jeu : construit la villa, place le joueur et les gardes, et gère la partie
+## Point d'entrée du jeu : construit la villa, place les joueurs et les gardes, et gère la partie
 ## (chrono, menus, fin de partie).
+##
+## Multijoueur : l'HÔTE décide de tout (objets, gardes, chrono, arrestations, fin de partie)
+## et envoie 20 fois par seconde un « instantané » de la partie aux autres joueurs.
+## Chaque invité déplace son propre personnage et envoie sa position à l'hôte.
+## En solo, on est son propre hôte : le même code sert dans les deux cas.
 
 const Tuning := preload("res://core/tuning.gd")
 const LevelScript := preload("res://levels/villa_greybox.gd")
@@ -9,8 +14,14 @@ const HudScript := preload("res://ui/hud.gd")
 const MenuScript := preload("res://ui/menu.gd")
 const GuardScript := preload("res://ai/guard.gd")
 
+## Nombre d'images physiques entre deux envois réseau (60 / 3 = 20 envois par seconde).
+const NET_SEND_EVERY := 3
+
 var level: LevelScript
+## Le joueur de cet ordinateur.
 var player: PlayerScript
+## Tous les joueurs de la partie : identifiant réseau -> joueur.
+var players := {}
 var hud: HudScript
 var menu: MenuScript
 var guards: Array[GuardScript] = []
@@ -19,22 +30,26 @@ var finished := false
 var _last_tick := -1
 ## L'objet de butin que le joueur regarde (sa valeur s'affiche au-dessus).
 var _highlighted: Node = null
+var _net_frame := 0
+## Hôte : les invités qui ont fini de charger la villa (on peut leur envoyer la partie).
+var _ready_peers: Array[int] = []
+## Spectateur : le joueur dont on regarde la caméra après s'être fait attraper.
+var _spectated: PlayerScript = null
 
 
 func _ready() -> void:
 	level = LevelScript.new()
+	level.name = "Villa" # Nom fixe : le réseau désigne les objets par leur chemin.
 	add_child(level)
 
-	player = PlayerScript.new()
-	player.position = level.player_spawn
-	player.rotation.y = level.player_spawn_yaw
-	add_child(player)
+	_spawn_players()
 
-	for points in level.guard_routes:
+	for i in level.guard_routes.size():
 		var route: Array[Vector3] = []
-		route.assign(points)
+		route.assign(level.guard_routes[i])
 		var guard: GuardScript = GuardScript.new()
-		guard.setup(route, player)
+		guard.name = "Garde_%d" % i
+		guard.setup(route, players.values())
 		guard.position = route[0]
 		add_child(guard)
 		guard.player_caught.connect(_on_player_caught)
@@ -47,6 +62,9 @@ func _ready() -> void:
 	add_child(menu)
 	menu.play_pressed.connect(_on_play)
 	menu.restart_pressed.connect(_restart)
+	menu.leave_pressed.connect(_leave)
+
+	multiplayer.peer_disconnected.connect(_on_peer_left)
 
 	# L'écran titre ne s'affiche qu'au lancement du jeu, pas quand on recommence une partie.
 	if Engine.has_meta("skip_title"):
@@ -56,25 +74,66 @@ func _ready() -> void:
 		hud.visible = false # Pas d'interface de jeu derrière l'écran titre.
 		menu.show_title()
 
+	if Net.is_online() and not Net.is_host():
+		_client_ready.rpc_id(1) # « J'ai fini de charger la villa. »
+
+
+func _spawn_players() -> void:
+	var ids := Net.player_ids()
+	for i in ids.size():
+		var id: int = ids[i]
+		var p: PlayerScript = PlayerScript.new()
+		p.setup(id, id == Net.my_id(), i, Net.player_name(id))
+		# Les joueurs arrivent côte à côte, face à la maison.
+		var side := (i - (ids.size() - 1) / 2.0) * 1.2
+		p.position = level.player_spawn + Vector3(side, 0.0, 0.0)
+		p.rotation.y = level.player_spawn_yaw
+		add_child(p)
+		players[id] = p
+		if p.is_local:
+			player = p
+			p.grab_requested.connect(_on_grab_requested)
+			p.release_requested.connect(_on_release_requested)
+			p.throw_requested.connect(_on_throw_requested)
+
 
 func _process(delta: float) -> void:
 	if finished:
 		return
-	time_left -= delta
+	if Net.is_host():
+		time_left -= delta
 	# Tic-tac pendant les 10 dernières secondes.
 	var seconds := int(ceil(time_left))
 	if seconds <= 10 and seconds != _last_tick and seconds > 0:
 		_last_tick = seconds
 		Sfx.play_ui("ui/tick", -4.0)
-	var secured := level.extraction_zone.secured_value()
 	hud.set_timer(time_left)
-	hud.set_secured(secured, level.extraction_zone.has_player(player))
-	var aimed := player.get_aimed()
+	hud.set_secured(level.extraction_zone.secured_value(), _extract_hint())
+	var aimed: Object = null if player.caught else player.get_aimed()
 	hud.set_aimed(aimed)
 	_highlight(aimed)
-	hud.set_alert(guards.any(func(g: GuardScript) -> bool: return g.is_chasing()))
-	if time_left <= 0.0:
+	hud.set_alert(not player.caught and guards.any(func(g: GuardScript) -> bool: return g.is_chasing()))
+	if Net.is_host() and time_left <= 0.0:
 		_finish(false, "police")
+
+
+func _physics_process(_delta: float) -> void:
+	if finished:
+		return
+	_update_carriers()
+	if Net.is_host():
+		_host_carry()
+	if not Net.is_online():
+		return
+	_net_frame += 1
+	if _net_frame % NET_SEND_EVERY != 0:
+		return
+	if Net.is_host():
+		var data := _build_snapshot()
+		for id in _ready_peers:
+			_snapshot.rpc_id(id, data)
+	elif not player.caught:
+		_player_state.rpc_id(1, player.net_state())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -83,11 +142,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if finished:
-		if event.is_action_pressed("restart"):
+		if event.is_action_pressed("restart") and Net.is_host():
 			_restart()
 		return
-	if event.is_action_pressed("extract") and level.extraction_zone.has_player(player):
-		_finish(true)
+	if player.caught and event.is_action_pressed("grab"):
+		_spectate_next() # Spectateur : un clic change de coéquipier à regarder.
+		return
+	if event.is_action_pressed("extract") and not player.caught:
+		if Net.is_host():
+			_host_extract()
+		else:
+			_request_extract.rpc_id(1)
 
 
 func _on_play() -> void:
@@ -97,7 +162,18 @@ func _on_play() -> void:
 
 
 func _restart() -> void:
+	if Net.is_online():
+		Net.restart_game() # L'hôte relance la partie pour tout le monde.
+		return
 	Engine.set_meta("skip_title", true)
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+## Quitte la partie à plusieurs et revient à l'écran titre.
+func _leave() -> void:
+	Net.leave()
+	Engine.remove_meta("skip_title")
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
@@ -114,21 +190,150 @@ func _highlight(target: Object) -> void:
 		item.call("set_highlighted", true)
 
 
-func _on_player_caught() -> void:
-	if not finished:
+## Le texte sous le butin sécurisé : partir, ou attendre les coéquipiers.
+func _extract_hint() -> String:
+	if player.caught or not level.extraction_zone.has_player(player):
+		return ""
+	var free := _free_players()
+	var inside := free.filter(func(p: PlayerScript) -> bool: return level.extraction_zone.has_player(p))
+	if inside.size() < free.size():
+		return "Attends tes coéquipiers : %d/%d dans la zone" % [inside.size(), free.size()]
+	return "Appuie sur F pour partir"
+
+
+## Les joueurs qui ne se sont pas fait attraper.
+func _free_players() -> Array:
+	return players.values().filter(func(p: PlayerScript) -> bool: return not p.caught)
+
+
+# --- Porter le butin ------------------------------------------------------------------
+
+## Chacun sait combien de joueurs tiennent le même objet que lui (pour sa vitesse).
+func _update_carriers() -> void:
+	for p in players.values():
+		var count := 0
+		if p.held:
+			for other in players.values():
+				if other.held == p.held:
+					count += 1
+		p.carriers = maxi(count, 1)
+
+
+## Hôte : déplace chaque objet tenu vers les mains de ses porteurs.
+func _host_carry() -> void:
+	var holders_by_item := {}
+	for p in players.values():
+		if p.held == null:
+			continue
+		if not is_instance_valid(p.held):
+			p.set_held(null)
+			continue
+		if p.hold_target().distance_to(p.held.global_position) > PlayerScript.GRAB_RANGE + 1.5:
+			p.set_held(null) # L'objet est resté coincé : on le lâche.
+			continue
+		if not holders_by_item.has(p.held):
+			holders_by_item[p.held] = []
+		holders_by_item[p.held].append(p)
+	for item in holders_by_item:
+		item.carry(holders_by_item[item])
+
+
+func _on_grab_requested(item: RigidBody3D) -> void:
+	if Net.is_host():
+		_host_grab(player, item)
+	else:
+		_request_grab.rpc_id(1, item.get("loot_index"))
+
+
+func _on_release_requested() -> void:
+	if Net.is_host():
+		player.set_held(null)
+	else:
+		_request_release.rpc_id(1)
+
+
+func _on_throw_requested() -> void:
+	if Net.is_host():
+		_host_throw(player)
+	else:
+		_request_throw.rpc_id(1)
+
+
+func _host_grab(p: PlayerScript, item: RigidBody3D) -> void:
+	if p.caught or item == null or finished:
+		return
+	if p.eyes_position().distance_to(item.global_position) > PlayerScript.GRAB_RANGE + 1.5:
+		return # Trop loin (l'invité a peut-être un peu de retard).
+	p.set_held(item)
+	item.sleeping = false
+	Sfx.play_3d_all("impact/impactSoft_medium", item.global_position, -12.0)
+
+
+func _host_throw(p: PlayerScript) -> void:
+	var item := p.held
+	if item == null or item.mass > Tuning.LIFT_LIMIT:
+		return
+	# Tous ceux qui le tenaient le lâchent.
+	for other in players.values():
+		if other.held == item:
+			other.set_held(null)
+	var impulse := minf(item.mass * PlayerScript.THROW_IMPULSE_PER_KG, PlayerScript.MAX_THROW_IMPULSE)
+	item.apply_central_impulse(p.look_direction() * impulse)
+	Sfx.play_3d_all("impact/impactSoft_heavy", item.global_position, -10.0, 0.2)
+
+
+func _host_extract() -> void:
+	var free := _free_players()
+	for p in free:
+		if not level.extraction_zone.has_player(p):
+			return # Tout le monde doit être dans la camionnette.
+	if not free.is_empty():
+		_finish(true)
+
+
+# --- Arrestations et spectateurs ------------------------------------------------------
+
+func _on_player_caught(p: Node3D) -> void:
+	if finished or not Net.is_host() or p.get("caught"):
+		return
+	if Net.is_online():
+		_set_caught.rpc(p.get("peer_id"))
+	else:
+		_set_caught(p.get("peer_id"))
+	if _free_players().is_empty():
 		_finish(false, "guard")
 
 
-## reason : "police" (temps écoulé) ou "guard" (attrapé par un garde), seulement en cas d'échec.
-func _finish(success: bool, reason := "") -> void:
-	finished = true
-	_highlight(null)
-	player.release()
-	player.set_physics_process(false)
-	for guard in guards:
-		guard.set_physics_process(false)
-	hud.set_alert(false)
+@rpc("authority", "call_local", "reliable")
+func _set_caught(id: int) -> void:
+	var p: PlayerScript = players.get(id)
+	if p == null:
+		return
+	p.set_caught(true)
+	if p == player and not _free_players().is_empty():
+		hud.set_status("Un garde t'a attrapé ! Tu regardes tes coéquipiers (clic : changer).")
+		_spectate_next()
+	elif _spectated == p:
+		_spectate_next() # Le coéquipier qu'on regardait vient de se faire prendre.
 
+
+## Spectateur : passe à la caméra du coéquipier suivant encore libre.
+func _spectate_next() -> void:
+	var free := _free_players()
+	if free.is_empty():
+		return
+	var index := (free.find(_spectated) + 1) % free.size()
+	_spectated = free[index]
+	_spectated.camera.current = true
+
+
+# --- Fin de partie --------------------------------------------------------------------
+
+## reason : "police" (temps écoulé) ou "guard" (attrapé par un garde), seulement en cas d'échec.
+## Seul l'hôte appelle cette fonction ; elle prévient ensuite tout le monde.
+func _finish(success: bool, reason := "") -> void:
+	if finished:
+		return
 	# Ce qui a été emporté, et ce qui a été perdu en cassant des objets.
 	var secured := 0
 	var lines := PackedStringArray()
@@ -141,9 +346,130 @@ func _finish(success: bool, reason := "") -> void:
 		lost += int(item.get("base_value")) - int(item.call("current_value"))
 	if lost > 0:
 		lines.append("Perdu en cassant ou abîmant des objets : -%d $" % lost)
-	hud.show_end(success, secured, reason, "\n".join(lines))
+	var details := "\n".join(lines)
+	if Net.is_online():
+		_end_game.rpc(success, reason, secured, details)
+	else:
+		_end_game(success, reason, secured, details)
 
+
+@rpc("authority", "call_local", "reliable")
+func _end_game(success: bool, reason: String, secured: int, details: String) -> void:
+	finished = true
+	_highlight(null)
+	for p in players.values():
+		p.set_held(null)
+		p.set_physics_process(false)
+	for guard in guards:
+		guard.set_physics_process(false)
+	hud.set_alert(false)
+	hud.set_status("")
+	var again := "Entrée : rejouer" if Net.is_host() else "L'hôte peut relancer une partie"
+	hud.show_end(success, secured, reason, details, again)
 	if success:
 		Sfx.play_ui("ui/confirmation", 0.0)
 	else:
 		Sfx.play_ui("ui/glitch", 0.0)
+
+
+# --- Réseau ---------------------------------------------------------------------------
+
+## Hôte : l'état de toute la partie, envoyé 20 fois par seconde aux invités.
+func _build_snapshot() -> Array:
+	var loot := []
+	for item in level.loot_items():
+		loot.append([item.global_position, item.global_transform.basis.get_rotation_quaternion()])
+	var guard_states := []
+	for guard in guards:
+		guard_states.append(guard.net_state())
+	var player_states := []
+	for id in players:
+		var p: PlayerScript = players[id]
+		var held_index: int = p.held.get("loot_index") if p.held else -1
+		player_states.append([id, p.net_state(), held_index])
+	return [time_left, loot, guard_states, player_states]
+
+
+## Invité : applique l'instantané reçu de l'hôte.
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _snapshot(data: Array) -> void:
+	if finished:
+		return
+	time_left = data[0]
+	var items := level.loot_items()
+	var loot: Array = data[1]
+	for i in mini(loot.size(), items.size()):
+		items[i].net_apply(loot[i][0], loot[i][1])
+	var guard_states: Array = data[2]
+	for i in mini(guard_states.size(), guards.size()):
+		guards[i].net_apply(guard_states[i])
+	for entry in data[3]:
+		var p: PlayerScript = players.get(entry[0])
+		if p == null:
+			continue
+		if not p.is_local:
+			p.net_apply(entry[1])
+		var held_index: int = entry[2]
+		p.set_held(items[held_index] if held_index >= 0 and held_index < items.size() else null)
+
+
+## Hôte : un invité envoie la position de son personnage.
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func _player_state(state: Array) -> void:
+	var p: PlayerScript = players.get(multiplayer.get_remote_sender_id())
+	if p and not p.caught:
+		p.net_apply(state)
+
+
+## Hôte : un invité a fini de charger la villa.
+@rpc("any_peer", "call_remote", "reliable")
+func _client_ready() -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if id not in _ready_peers:
+		_ready_peers.append(id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_grab(loot_index: int) -> void:
+	var p: PlayerScript = players.get(multiplayer.get_remote_sender_id())
+	var items := level.loot_items()
+	if p and loot_index >= 0 and loot_index < items.size():
+		_host_grab(p, items[loot_index])
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_release() -> void:
+	var p: PlayerScript = players.get(multiplayer.get_remote_sender_id())
+	if p:
+		p.set_held(null)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_throw() -> void:
+	var p: PlayerScript = players.get(multiplayer.get_remote_sender_id())
+	if p:
+		_host_throw(p)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_extract() -> void:
+	var p: PlayerScript = players.get(multiplayer.get_remote_sender_id())
+	if p and not p.caught:
+		_host_extract()
+
+
+## Un joueur a quitté la partie : son personnage disparaît.
+func _on_peer_left(id: int) -> void:
+	var p: PlayerScript = players.get(id)
+	if p == null:
+		return
+	players.erase(id)
+	_ready_peers.erase(id)
+	for guard in guards:
+		guard.players.erase(p)
+	if _spectated == p:
+		_spectated = null
+		_spectate_next()
+	p.queue_free()
+	if Net.is_host() and not finished and _free_players().is_empty():
+		_finish(false, "guard")
