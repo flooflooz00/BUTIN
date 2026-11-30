@@ -15,7 +15,7 @@ func _ready() -> void:
 	crosshair.text = "+"
 	aim_label = _make_label(0.5, 30.0, HORIZONTAL_ALIGNMENT_CENTER, 20)
 	var help := _make_label(1.0, -40.0, HORIZONTAL_ALIGNMENT_CENTER, 15)
-	help.text = "ZQSD : bouger · Maj : courir · Ctrl : discret · Clic gauche maintenu : porter · Clic droit : lancer · F dans la zone verte : partir · Échap : libérer la souris"
+	help.text = "ZQSD : bouger · Maj : courir · Ctrl : se baisser · Clic gauche maintenu : porter · Clic droit : lancer · F dans la zone verte : partir · Échap : libérer la souris"
 	end_label = _make_label(0.5, -80.0, HORIZONTAL_ALIGNMENT_CENTER, 40)
 	end_label.visible = false
 	alert_label = _make_label(0.0, 70.0, HORIZONTAL_ALIGNMENT_CENTER, 30)

@@ -12,27 +12,37 @@ const GRAB_RANGE := 3.0
 const HOLD_DISTANCE := 1.8
 const THROW_IMPULSE_PER_KG := 8.0
 const MAX_THROW_IMPULSE := 60.0
+## Taille du joueur (m) debout et baissé, et hauteur de ses yeux.
+const STAND_HEIGHT := 1.8
+const CROUCH_HEIGHT := 1.0
+const STAND_EYES := 1.6
+const CROUCH_EYES := 0.85
+## Hauteur (m) où les gardes cherchent le joueur : le haut du torse.
+const STAND_TARGET := 1.2
+const CROUCH_TARGET := 0.7
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera: Camera3D
 var ray: RayCast3D
 var held: RigidBody3D = null
-## Vrai quand le joueur marche discrètement : les gardes le repèrent moins vite.
+## Vrai quand le joueur est baissé : plus petit, silencieux, et les gardes le repèrent moins vite.
 var crouching := false
+var _capsule: CapsuleShape3D
+var _collider: CollisionShape3D
 var _step_timer := 0.0
 
 
 func _ready() -> void:
-	var col := CollisionShape3D.new()
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.35
-	capsule.height = 1.8
-	col.shape = capsule
-	col.position.y = 0.9
-	add_child(col)
+	_collider = CollisionShape3D.new()
+	_capsule = CapsuleShape3D.new()
+	_capsule.radius = 0.35
+	_capsule.height = STAND_HEIGHT
+	_collider.shape = _capsule
+	_collider.position.y = STAND_HEIGHT / 2.0
+	add_child(_collider)
 
 	camera = Camera3D.new()
-	camera.position.y = 1.6
+	camera.position.y = STAND_EYES
 	camera.fov = 80.0
 	add_child(camera)
 
@@ -75,7 +85,7 @@ func _physics_process(delta: float) -> void:
 
 	var speed := WALK_SPEED
 	var step_loudness := 0.25
-	crouching = Input.is_action_pressed("crouch")
+	_update_crouch(delta)
 	if crouching:
 		speed = CROUCH_SPEED
 		step_loudness = 0.0
@@ -94,6 +104,40 @@ func _physics_process(delta: float) -> void:
 
 	_footsteps(delta, input.length() > 0.1, step_loudness)
 	_update_held()
+
+
+## Le point du joueur que les gardes essaient de voir (plus bas quand il est baissé).
+func aim_point() -> Vector3:
+	return global_position + Vector3(0.0, CROUCH_TARGET if crouching else STAND_TARGET, 0.0)
+
+
+func _update_crouch(delta: float) -> void:
+	if Input.is_action_pressed("crouch"):
+		crouching = true
+	elif crouching and _can_stand_up():
+		crouching = false
+	var height := CROUCH_HEIGHT if crouching else STAND_HEIGHT
+	if _capsule.height != height:
+		_capsule.height = height
+		_collider.position.y = height / 2.0
+	# La caméra descend et remonte en douceur.
+	var eyes := CROUCH_EYES if crouching else STAND_EYES
+	camera.position.y = lerpf(camera.position.y, eyes, minf(1.0, delta * 10.0))
+
+
+## Vrai s'il y a la place de se relever (rien au-dessus de la tête).
+func _can_stand_up() -> bool:
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.3 # Un peu plus fin, pour ne pas toucher un mur à côté.
+	shape.height = STAND_HEIGHT
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.transform = Transform3D(Basis(), global_position + Vector3(0.0, STAND_HEIGHT / 2.0 + 0.05, 0.0))
+	var exclude: Array[RID] = [get_rid()]
+	if held and is_instance_valid(held):
+		exclude.append(held.get_rid())
+	query.exclude = exclude
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 func get_aimed() -> Object:

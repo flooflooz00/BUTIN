@@ -14,7 +14,7 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
   - ils patrouillent, viennent voir quand ils entendent un bruit, et te poursuivent s'ils te voient
   - leur cône de vision est dessiné au sol (jaune : calme, orange : méfiant, rouge : poursuite)
   - un « ? » au-dessus de la tête = il a un doute ; « ! » = il t'a vu
-  - les murs et les grands meubles cachent ; marcher discrètement (Ctrl) te rend plus dur à repérer
+  - les murs et les meubles cachent ; baissé (Ctrl), tu passes derrière un canapé ou le piano, et tu es plus dur à repérer
   - un objet lourd lancé dessus (la console, le vase…) l'assomme quelques secondes
 
 ## Lancer le jeu
@@ -29,7 +29,7 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
 | --- | --- |
 | Z Q S D | Se déplacer |
 | Maj | Courir (bruyant) |
-| Ctrl | Marcher discrètement |
+| Ctrl | Se baisser : silencieux, et caché derrière les meubles bas |
 | Espace | Sauter |
 | Clic gauche maintenu | Porter / traîner un objet |
 | Clic droit | Lancer l'objet porté |

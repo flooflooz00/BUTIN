@@ -277,6 +277,8 @@ func _can_see_player() -> bool:
 		return false
 	var eye := global_position + Vector3(0.0, EYE_HEIGHT, 0.0)
 	var target := player.global_position + Vector3(0.0, 1.2, 0.0)
+	if player.has_method("aim_point"):
+		target = player.call("aim_point") # Plus bas quand le joueur est baissé.
 	var to_player := target - eye
 	if to_player.length() > Tuning.GUARD_VISION_RANGE:
 		return false
