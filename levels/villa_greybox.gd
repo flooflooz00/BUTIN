@@ -13,6 +13,13 @@ const WALL_THICKNESS := 0.2
 var player_spawn := Vector3(0.0, 0.1, 9.0)
 var player_spawn_yaw := 0.0 # Regarde vers le nord, donc vers la maison.
 var extraction_zone: ZoneScript
+## Routes de patrouille des gardes : une liste de points par garde, parcourue en aller-retour.
+var guard_routes: Array = [
+	# Garde de l'intérieur : salon, puis le bureau du notaire.
+	[Vector3(5.0, 0.1, 4.0), Vector3(5.0, 0.1, -4.5), Vector3(-3.25, 0.1, 0.5), Vector3(-5.5, 0.1, -3.0)],
+	# Garde de l'extérieur : fait le tour par l'arrière de la maison.
+	[Vector3(11.0, 0.1, 3.0), Vector3(11.0, 0.1, -9.0), Vector3(-11.0, 0.1, -9.0), Vector3(-11.0, 0.1, 3.0)],
+]
 
 
 func _ready() -> void:
@@ -22,6 +29,7 @@ func _ready() -> void:
 	_build_furniture()
 	_spawn_loot()
 	_build_van()
+	_build_navigation()
 
 
 # --- Ambiance -----------------------------------------------------------------
@@ -147,3 +155,27 @@ func _build_van() -> void:
 	extraction_zone.setup(Vector3(4.0, 2.0, 3.0))
 	extraction_zone.position = Vector3(0.0, 1.0, 12.25)
 	add_child(extraction_zone)
+
+
+# --- Navigation des gardes -------------------------------------------------------
+
+## Calcule la carte des zones où les gardes peuvent marcher, à partir des blocs du décor.
+## Les gardes s'en servent pour contourner les murs et les meubles.
+func _build_navigation() -> void:
+	var nav := NavigationMesh.new()
+	# La carte est découpée en cases de 0,25 m : ces valeurs doivent en être des multiples.
+	nav.agent_radius = 0.5
+	# Plus petit que le vrai garde (1,8 m), sinon les cases arrondies rendent la porte d'entrée
+	# (2,2 m) trop basse et les gardes ne sortent plus de la maison.
+	nav.agent_height = 1.5
+	nav.agent_max_climb = 0.25
+	# On ne lit que les blocs fixes (StaticBody3D) : le butin qui bouge n'est pas un mur.
+	nav.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	nav.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
+	nav.geometry_source_group_name = &"navigation_source"
+	add_to_group(&"navigation_source")
+
+	var region := NavigationRegion3D.new()
+	region.navigation_mesh = nav
+	add_child(region)
+	region.bake_navigation_mesh(false) # false = tout de suite, sans attendre.

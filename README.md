@@ -2,18 +2,23 @@
 
 Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous partez avec ce que vous portez… et l'un de vous travaille pour la police.
 
-## État actuel : prototype 0.1 (solo)
+## État actuel : prototype 0.2 (solo)
 
 - Carte « La villa du notaire » en blocs gris
 - Déplacement à la première personne
 - Porter, traîner et lancer le butin (les objets lourds se traînent)
 - Les objets perdent de la valeur quand ils se cognent, et peuvent casser
 - Zone d'extraction derrière la camionnette et compte à rebours de 5 minutes
-- Bus de bruit prêt pour les futurs gardes
+- Deux gardes IA : un dans la maison, un qui fait le tour du jardin
+  - ils patrouillent, viennent voir quand ils entendent un bruit, et te poursuivent s'ils te voient
+  - leur cône de vision est dessiné au sol (jaune : calme, orange : méfiant, rouge : poursuite)
+  - un « ? » au-dessus de la tête = il a un doute ; « ! » = il t'a vu
+  - les murs et les grands meubles cachent ; marcher discrètement (Ctrl) te rend plus dur à repérer
+  - un objet lourd lancé dessus (la console, le vase…) l'assomme quelques secondes
 
 ## Lancer le jeu
 
-1. Ouvre **Godot 4** (version 4.3 ou plus récente).
+1. Ouvre **Godot 4** (le jeu marche à partir de la 4.0 ; une version récente est conseillée).
 2. Clique sur **Importer**, choisis le fichier `project.godot` de ce dossier.
 3. Appuie sur **F5** (ou le bouton ▶ en haut à droite).
 
@@ -40,6 +45,7 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
 | `loot/` | Objets de butin |
 | `levels/` | Cartes |
 | `ui/` | Interface |
-| `ai/`, `roles/`, `net/` | À venir : gardes, balance, multijoueur |
+| `ai/` | Gardes |
+| `roles/`, `net/` | À venir : balance, multijoueur |
 
-Les réglages d'équilibrage (durée, force, fragilité) sont tous dans `core/tuning.gd`.
+Les réglages d'équilibrage (durée, force, fragilité, vue et ouïe des gardes) sont tous dans `core/tuning.gd`.

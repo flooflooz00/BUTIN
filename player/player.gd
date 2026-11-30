@@ -17,6 +17,8 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera: Camera3D
 var ray: RayCast3D
 var held: RigidBody3D = null
+## Vrai quand le joueur marche discrètement : les gardes le repèrent moins vite.
+var crouching := false
 var _step_timer := 0.0
 
 
@@ -73,7 +75,8 @@ func _physics_process(delta: float) -> void:
 
 	var speed := WALK_SPEED
 	var step_loudness := 0.25
-	if Input.is_action_pressed("crouch"):
+	crouching = Input.is_action_pressed("crouch")
+	if crouching:
 		speed = CROUCH_SPEED
 		step_loudness = 0.0
 	elif Input.is_action_pressed("sprint"):
@@ -123,7 +126,7 @@ func _throw() -> void:
 	var body := held
 	release()
 	var impulse := minf(body.mass * THROW_IMPULSE_PER_KG, MAX_THROW_IMPULSE)
-	body.apply_central_impulse(-camera.global_basis.z * impulse)
+	body.apply_central_impulse(-camera.global_transform.basis.z * impulse)
 
 
 func _update_held() -> void:
@@ -132,7 +135,7 @@ func _update_held() -> void:
 	if not is_instance_valid(held):
 		held = null
 		return
-	var target := camera.global_position - camera.global_basis.z * HOLD_DISTANCE
+	var target := camera.global_position - camera.global_transform.basis.z * HOLD_DISTANCE
 	var to_target := target - held.global_position
 	if to_target.length() > GRAB_RANGE + 1.5:
 		release() # L'objet est resté coincé : on le lâche.

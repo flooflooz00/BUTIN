@@ -73,13 +73,15 @@ func describe() -> String:
 	return text
 
 
-func _on_body_entered(_body: Node) -> void:
+func _on_body_entered(body: Node) -> void:
 	if is_broken or _hit_cooldown > 0.0:
 		return
 	var impact := _last_speed
 	if impact < Tuning.SAFE_IMPACT_SPEED:
 		return
 	_hit_cooldown = 0.25
+	if body.has_method("take_hit"):
+		body.call("take_hit", impact * mass) # Un garde touché peut être assommé.
 	NoiseBus.emit_noise(global_position, impact / 10.0)
 	if fragility <= 0.0:
 		return
