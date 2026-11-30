@@ -172,10 +172,10 @@ func _build_house() -> void:
 	_wall(Vector2(t, 2.0), Vector2(8.0, -5.0))
 	_wall(Vector2(t, 8.0), Vector2(8.0, 2.0))
 	_block(Vector3(t, 0.8, 2.0), Vector3(8.0, 2.6, -3.0), COLOR_WALL) # Linteau
-	# Sud, avec une porte de 2 m au milieu.
-	_wall(Vector2(7.0, t), Vector2(-4.5, 6.0))
-	_wall(Vector2(7.0, t), Vector2(4.5, 6.0))
-	_block(Vector3(2.0, 0.8, t), Vector3(0.0, 2.6, 6.0), COLOR_WALL) # Linteau
+	# Sud, avec une double porte de 2,6 m au milieu (assez large pour sortir le piano).
+	_wall(Vector2(6.7, t), Vector2(-4.65, 6.0))
+	_wall(Vector2(6.7, t), Vector2(4.65, 6.0))
+	_block(Vector3(2.6, 0.8, t), Vector3(0.0, 2.6, 6.0), COLOR_WALL) # Linteau
 
 	# Bureau au nord-ouest (x de -8 à 0, z de -6 à -1), avec une porte.
 	_wall(Vector2(t, 5.0), Vector2(0.0, -3.5))
@@ -286,8 +286,8 @@ func _build_furniture() -> void:
 
 	# Entrée et côté ouest.
 	_furniture("bookcaseClosedWide", -7.62, 0.1, 90.0)
-	_furniture("coatRackStanding", 1.6, 5.4)
-	_furniture("pottedPlant", -1.6, 5.4)
+	_furniture("coatRackStanding", 2.0, 5.4)
+	_furniture("pottedPlant", -2.0, 5.4)
 	_furniture("lampRoundFloor", -7.4, 5.4)
 	_light(Vector3(-7.4, 1.7, 5.4), 0.7, 4.0, false)
 	_furniture("rugDoormat", 0.0, 6.7, 0.0, 0.01, false)
@@ -311,14 +311,15 @@ func _build_garden() -> void:
 	for t in trees:
 		_nature(t[0], t[1], t[2], randf() * 360.0, NATURE * 1.5, trunk)
 
-	# Haies devant la maison, de part et d'autre de la porte.
-	for x in [-6.8, -5.2, -3.6, -2.1, 2.1, 3.6, 5.2, 6.8]:
-		_nature("plant_bushDetailed", x, 6.9, randf() * 360.0)
+	# Haies devant la maison, de part et d'autre de la porte. Les buissons ne tournent que
+	# par quarts de tour : leur boîte de collision reste alignée et ne déborde pas sur l'entrée.
+	for x in [-6.8, -5.3, -3.8, -2.4, 2.4, 3.8, 5.3, 6.8]:
+		_nature("plant_bushDetailed", x, 6.9, randi_range(0, 3) * 90.0, NATURE, Vector3(0.8, 1.0, 0.8))
 	# Fleurs au pied des haies.
 	var flowers := ["flower_redA", "flower_yellowA", "flower_purpleA"]
 	for i in 10:
 		var x := -7.0 + i * 1.55
-		if absf(x) > 1.6:
+		if absf(x) > 1.9:
 			_nature(flowers[i % 3], x, 7.8, randf() * 360.0, 2.0, Vector3.ONE, false)
 
 	# Clôture en bois autour du jardin (ouverte côté rue).

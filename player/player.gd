@@ -12,6 +12,8 @@ const GRAB_RANGE := 3.0
 const HOLD_DISTANCE := 1.8
 const THROW_IMPULSE_PER_KG := 8.0
 const MAX_THROW_IMPULSE := 60.0
+## Vitesse maximale (radians/s) à laquelle un objet tenu pivote pour suivre le joueur.
+const HELD_TURN_SPEED := 2.5
 ## Taille du joueur (m) debout et baissé, et hauteur de ses yeux.
 const STAND_HEIGHT := 1.8
 const CROUCH_HEIGHT := 1.0
@@ -30,6 +32,8 @@ var crouching := false
 var _capsule: CapsuleShape3D
 var _collider: CollisionShape3D
 var _step_timer := 0.0
+## Angle de l'objet tenu par rapport au joueur (un multiple d'un quart de tour).
+var _held_yaw_offset := 0.0
 
 
 func _ready() -> void:
@@ -167,6 +171,10 @@ func _try_grab() -> void:
 	if target is RigidBody3D:
 		held = target as RigidBody3D
 		held.sleeping = false
+		# L'objet tournera avec le joueur, calé sur le quart de tour le plus proche :
+		# face à une porte, un meuble se présente droit et passe sans se coincer.
+		var offset := _yaw_of(held) - global_rotation.y
+		_held_yaw_offset = snappedf(offset, PI / 2.0)
 		Sfx.play_3d("impact/impactSoft_medium", held.global_position, -12.0)
 		# Évite que le joueur pousse lui-même l'objet qu'il porte.
 		add_collision_exception_with(held)
@@ -201,7 +209,10 @@ func _update_held() -> void:
 		# Trop lourd pour être soulevé seul : on le traîne au sol.
 		desired.y = held.linear_velocity.y
 	held.linear_velocity = desired
-	held.angular_velocity *= 0.8
+	# Il pivote pour garder le même angle par rapport au joueur, et ne bascule pas.
+	var yaw_error := wrapf(global_rotation.y + _held_yaw_offset - _yaw_of(held), -PI, PI)
+	var turn := clampf(yaw_error * 8.0, -HELD_TURN_SPEED, HELD_TURN_SPEED)
+	held.angular_velocity = Vector3(held.angular_velocity.x * 0.8, turn, held.angular_velocity.z * 0.8)
 
 
 func _footsteps(delta: float, moving: bool, loudness: float, interval: float, volume_db: float) -> void:
@@ -215,3 +226,9 @@ func _footsteps(delta: float, moving: bool, loudness: float, interval: float, vo
 		Sfx.play_3d("impact/footstep_" + surface, global_position, volume_db)
 		if loudness > 0.0:
 			NoiseBus.emit_noise(global_position, loudness)
+
+
+## Direction horizontale d'un objet (angle autour de l'axe vertical), même s'il est penché.
+func _yaw_of(body: Node3D) -> float:
+	var forward := body.global_transform.basis.z
+	return atan2(forward.x, forward.z)
