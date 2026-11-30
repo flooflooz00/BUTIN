@@ -1,5 +1,5 @@
 # Usage : python tools/glb_unlit_fix.py assets/kenney_characters/*.glb
-# À relancer si on retélécharge les personnages Kenney (Godot 4.0 ne gère pas KHR_materials_unlit).
+# À relancer si on retélécharge les personnages Kenney (pour que les personnages soient éclairés comme le décor).
 # Retire l'extension KHR_materials_unlit des fichiers GLB (non gérée par Godot 4.0).
 import json, struct, sys
 for p in sys.argv[1:]:

@@ -23,7 +23,7 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
 
 ## Lancer le jeu
 
-1. Ouvre **Godot 4** (le jeu marche à partir de la 4.0 ; une version récente est conseillée).
+1. Ouvre **Godot 4.7** (ou plus récent dans la branche 4.x).
 2. Clique sur **Importer**, choisis le fichier `project.godot` de ce dossier.
 3. Appuie sur **F5** (ou le bouton ▶ en haut à droite).
 

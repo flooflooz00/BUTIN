@@ -15,7 +15,7 @@ Le fichier de licence d'origine est conservé dans chaque dossier (`License.txt`
 
 ## Modifications
 
-- **Blocky Characters** : l'extension glTF `KHR_materials_unlit` a été retirée des fichiers `.glb` (script `tools/glb_unlit_fix.py`). Godot 4.0 ne sait pas l'importer, et les personnages réagissent ainsi à l'éclairage du jeu.
+- **Blocky Characters** : l'extension glTF `KHR_materials_unlit` a été retirée des fichiers `.glb` (script `tools/glb_unlit_fix.py`). Ainsi les personnages réagissent à l'éclairage du jeu comme le reste du décor (et Godot 4.0 ne savait pas importer cette extension).
 
 ## Contenu original
 
