@@ -16,7 +16,7 @@ New-Item -ItemType Directory -Force $sortie | Out-Null
 $resume = @()
 
 $tests = @("smoke_test", "guard_test", "crouch_test", "sound_test", "features_test", "piano_test",
-           "alarm_test", "bag_test", "dog_test", "upstairs_test")
+           "alarm_test", "bag_test", "dog_test", "upstairs_test", "planque_test")
 foreach ($t in $tests) {
     $log = Join-Path $sortie "$t.txt"
     & $Godot --headless --path $projet -s "res://tests/$t.gd" *> $log

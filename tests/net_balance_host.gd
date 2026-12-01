@@ -10,6 +10,7 @@ var started := false
 var trap_noises := 0
 
 func _initialize() -> void:
+	root.get_node("Profil").use_path("user://profil_test.cfg") # Jamais le vrai magot du joueur.
 	net = root.get_node("Net")
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)

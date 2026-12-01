@@ -23,6 +23,8 @@ var loot_index := 0
 var stowed := false
 ## Hôte : piégé par la balance, l'objet bipe (et fait du bruit) dès qu'on le déplace.
 var trapped := false
+## Hôte : un porteur a des sangles (l'objet s'abîme moins) ; dure un instant après l'avoir lâché.
+var _strapped_time := 0.0
 var _trap_timer := 0.0
 
 var _last_speed := 0.0
@@ -123,6 +125,7 @@ func set_highlighted(on: bool) -> void:
 
 func _physics_process(delta: float) -> void:
 	_hit_cooldown = maxf(0.0, _hit_cooldown - delta)
+	_strapped_time = maxf(0.0, _strapped_time - delta)
 	_last_speed = linear_velocity.length()
 	if trapped and not stowed and Net.is_host() and _last_speed > 0.3:
 		_trap_timer -= delta
@@ -194,11 +197,20 @@ func carry(holders: Array) -> void:
 	target /= holders.size()
 
 	var strength := Tuning.STRENGTH * holders.size()
+	var dragging := holders.size() < lifters_needed()
+	for holder in holders:
+		var id: int = holder.get("peer_id")
+		if dragging and Net.has_equipment(id, "diable"):
+			strength *= Tuning.DOLLY_STRENGTH # Un diable suffit pour toute l'équipe de porteurs.
+			break
+	for holder in holders:
+		if Net.has_equipment(holder.get("peer_id"), "sangles"):
+			_strapped_time = 0.5
 	var max_speed := clampf(strength * 4.0 / mass, 0.8, 10.0)
 	var desired := (target - global_position) * 12.0
 	if desired.length() > max_speed:
 		desired = desired.normalized() * max_speed
-	if holders.size() < lifters_needed():
+	if dragging:
 		# Pas assez de bras pour le soulever : on le traîne au sol.
 		desired.y = linear_velocity.y
 	linear_velocity = desired
@@ -237,6 +249,8 @@ func _on_body_entered(body: Node) -> void:
 	if fragility <= 0.0:
 		return
 	var loss := int(base_value * Tuning.DAMAGE_PER_SPEED * (impact - Tuning.SAFE_IMPACT_SPEED) * fragility)
+	if _strapped_time > 0.0:
+		loss = int(loss * Tuning.STRAPS_DAMAGE) # Bien sanglé, il encaisse mieux.
 	var new_value := maxi(0, value - maxi(loss, 1))
 	var breaks := new_value <= int(base_value * Tuning.BROKEN_RATIO)
 	if breaks:

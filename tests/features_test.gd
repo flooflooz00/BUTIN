@@ -6,6 +6,7 @@ var frame := 0
 var p: Node3D
 
 func _initialize() -> void:
+	root.get_node("Profil").use_path("user://profil_test.cfg") # Jamais le vrai magot du joueur.
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 

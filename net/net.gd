@@ -21,6 +21,8 @@ var players := {}
 var in_game := false
 ## Pseudo du joueur sur cet ordinateur.
 var my_name := "Joueur"
+## L'équipement acheté à la planque par chaque joueur : identifiant réseau -> liste.
+var equipment := {}
 
 
 func _ready() -> void:
@@ -57,6 +59,21 @@ func player_ids() -> Array:
 	return ids
 
 
+## Le joueur a-t-il cet équipement de la planque ?
+func has_equipment(id: int, item: String) -> bool:
+	if not is_online():
+		return Profil.has(item)
+	return item in equipment.get(id, [])
+
+
+## Quelqu'un dans l'équipe a-t-il cet équipement ?
+func team_has(item: String) -> bool:
+	for id in player_ids():
+		if has_equipment(id, item):
+			return true
+	return false
+
+
 func player_name(id: int) -> String:
 	return str(players.get(id, "Joueur %d" % (player_ids().find(id) + 1)))
 
@@ -69,6 +86,7 @@ func host_game() -> bool:
 		return false
 	multiplayer.multiplayer_peer = peer
 	players = {1: my_name}
+	equipment = {1: Profil.owned.duplicate()}
 	in_game = false
 	players_changed.emit()
 	return true
@@ -124,7 +142,7 @@ func _load_game() -> void:
 
 func _on_connected() -> void:
 	status_changed.emit("Connecté ! En attente du lancement par l'hôte…")
-	_register.rpc_id(1, my_name)
+	_register.rpc_id(1, my_name, Profil.owned)
 
 
 func _on_connection_failed() -> void:
@@ -150,15 +168,16 @@ func _on_peer_connected(_id: int) -> void:
 
 
 func _on_peer_disconnected(id: int) -> void:
+	equipment.erase(id)
 	if players.erase(id):
 		players_changed.emit()
 		if is_host():
-			_set_players.rpc(players)
+			_set_players.rpc(players, equipment)
 
 
 ## Un invité donne son pseudo à l'hôte, qui prévient tout le monde.
 @rpc("any_peer", "call_remote", "reliable")
-func _register(player_name: String) -> void:
+func _register(player_name: String, gear: Array) -> void:
 	if not is_host():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -167,13 +186,15 @@ func _register(player_name: String) -> void:
 		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(id)
 		return
 	players[id] = _unique_name(player_name.strip_edges().left(16))
-	_set_players.rpc(players)
+	equipment[id] = gear
+	_set_players.rpc(players, equipment)
 	players_changed.emit()
 
 
 @rpc("authority", "call_remote", "reliable")
-func _set_players(list: Dictionary) -> void:
+func _set_players(list: Dictionary, gear: Dictionary) -> void:
 	players = list
+	equipment = gear
 	players_changed.emit()
 
 

@@ -21,6 +21,7 @@ NoiseBus="*res://core/noise_bus.gd"
 Sfx="*res://core/sfx.gd"
 Settings="*res://core/settings.gd"
 Net="*res://net/net.gd"
+Profil="*res://core/profile.gd"
 
 [display]
 

@@ -481,13 +481,13 @@ func _host_rescue(delta: float) -> void:
 	if prisoners.is_empty():
 		_rescue = 0.0
 		return
-	var working := false
+	var speed := 0.0
 	for p in _free_players():
 		if p.interacting and _near_security_van(p):
-			working = true
-	if not working:
+			speed = maxf(speed, Tuning.CUTTERS_SPEED if Net.has_equipment(p.peer_id, "pince") else 1.0)
+	if speed == 0.0:
 		return
-	_rescue += delta / Tuning.RESCUE_TIME
+	_rescue += delta * speed / Tuning.RESCUE_TIME
 	_rescue_noise_timer -= delta
 	if _rescue_noise_timer <= 0.0:
 		_rescue_noise_timer = 1.0
@@ -575,15 +575,29 @@ func _finish(success: bool, reason := "", extra := PackedStringArray()) -> void:
 		lines.append(roles.failure_text())
 	lines.append_array(extra)
 	var details := "\n".join(lines)
+	# Les parts de chacun, versées dans les magots.
+	var payouts := {}
+	if success:
+		if roles.with_balance and not roles.payouts.is_empty():
+			payouts = roles.payouts
+		else:
+			var free := _free_players()
+			for p in free:
+				payouts[p.peer_id] = secured / maxi(free.size(), 1)
 	if Net.is_online():
-		_end_game.rpc(success, reason, secured, details)
+		_end_game.rpc(success, reason, secured, details, payouts)
 	else:
-		_end_game(success, reason, secured, details)
+		_end_game(success, reason, secured, details, payouts)
 
 
 @rpc("authority", "call_local", "reliable")
-func _end_game(success: bool, reason: String, secured: int, details: String) -> void:
+func _end_game(success: bool, reason: String, secured: int, details: String, payouts: Dictionary) -> void:
 	finished = true
+	# Ma part va dans mon magot (à dépenser à la planque).
+	var mine: int = payouts.get(Net.my_id(), 0)
+	if success:
+		Profil.add_money(mine)
+		details += ("\n" if details != "" else "") + "Ta part : %d $ · ton magot : %d $" % [mine, Profil.money]
 	_highlight(null)
 	for p in players.values():
 		p.set_held(null)

@@ -128,13 +128,14 @@ func host_tick(delta: float, players: Array) -> void:
 func _host_sabotage(delta: float, players: Array) -> void:
 	if not armed:
 		return
-	var working := false
+	var speed := 0.0
 	for p in players:
 		if p.get("interacting") and not p.get("caught") and in_sabotage_range(p.global_position):
-			working = true
-	if not working:
+			var rate := Tuning.CUTTERS_SPEED if Net.has_equipment(p.get("peer_id"), "pince") else 1.0
+			speed = maxf(speed, rate)
+	if speed == 0.0:
 		return
-	sabotage = minf(1.0, sabotage + delta / Tuning.SABOTAGE_TIME)
+	sabotage = minf(1.0, sabotage + delta * speed / Tuning.SABOTAGE_TIME)
 	# Trafiquer les fils fait un peu de bruit.
 	_noise_timer -= delta
 	if _noise_timer <= 0.0:

@@ -17,6 +17,7 @@ var frame := 0
 var played := {}
 
 func _initialize() -> void:
+	root.get_node("Profil").use_path("user://profil_test.cfg") # Jamais le vrai magot du joueur.
 	sfx = root.get_node("Sfx")
 	for f in FAMILIES:
 		var n: int = sfx._variants(f).size()

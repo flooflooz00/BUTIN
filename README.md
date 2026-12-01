@@ -2,7 +2,9 @@
 
 Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous partez avec ce que vous portez… et l'un de vous travaille pour la police.
 
-## État actuel : prototype 0.7 (solo et multijoueur en réseau local)
+## État actuel : prototype 0.8 (solo et multijoueur en réseau local)
+
+- La planque (écran titre) : ta part de chaque casse réussi va dans ton magot (sauvegardé), à dépenser en équipement : chaussures silencieuses, pince coupante, sangles, diable, camionnette plus grande
 
 - Objectif d'argent tiré au hasard à chaque partie ; la camionnette met 3 s à démarrer (tout le monde doit rester à bord)
 - La balance (à partir de 4 joueurs) : un joueur tiré au hasard travaille secrètement pour la police. Ses pouvoirs (touches 1, 2, 3) : SMS à la police (l'alarme sonne 30 s plus tard), piéger l'objet visé (il bipe quand on le déplace), saboter la camionnette (10 s de plus pour démarrer). À la fin, vote dans la camionnette pour la démasquer, et partage du butin selon le résultat

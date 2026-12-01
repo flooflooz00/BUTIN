@@ -24,6 +24,12 @@ var _lobby_list: Label
 var _start_button: Button
 # Menu pause.
 var _pause_box: VBoxContainer
+# La planque : le magot et l'équipement.
+var _planque_box: VBoxContainer
+var _money_label: Label
+var _shop_rows: VBoxContainer
+## Le bouton « Quitter le jeu » et les réglages (cachés à la planque, pour la place).
+var _common_nodes: Array[Control] = []
 var _resume_button: Button
 var _restart_button: Button
 var _leave_button: Button
@@ -57,6 +63,7 @@ func _ready() -> void:
 	_name_field = _field("Pseudo", Settings.player_name, 16)
 	_title_box.add_child(_row("Pseudo", _name_field))
 	_title_box.add_child(_button("Jouer seul", _on_play))
+	_title_box.add_child(_button("La planque (équipement)", _show_planque))
 	_title_box.add_child(_button("Héberger une partie", _on_host))
 	_address_field = _field("Adresse IP de l'hôte", Settings.join_address, 64)
 	var join_row := HBoxContainer.new()
@@ -75,6 +82,15 @@ func _ready() -> void:
 	_lobby_box.add_child(_start_button)
 	_lobby_box.add_child(_button("Quitter le salon", _on_leave_lobby))
 
+	# --- La planque ---
+	_planque_box = _section(box)
+	_money_label = _label("", 24, Color(1.0, 0.85, 0.3))
+	_planque_box.add_child(_money_label)
+	_shop_rows = VBoxContainer.new()
+	_shop_rows.add_theme_constant_override("separation", 6)
+	_planque_box.add_child(_shop_rows)
+	_planque_box.add_child(_button("Retour", show_title))
+
 	# --- Menu pause ---
 	_pause_box = _section(box)
 	_resume_button = _button("Reprendre", _on_play)
@@ -84,12 +100,16 @@ func _ready() -> void:
 	_leave_button = _button("Quitter la partie", func() -> void: leave_pressed.emit())
 	_pause_box.add_child(_leave_button)
 
-	box.add_child(_button("Quitter le jeu", func() -> void: get_tree().quit()))
+	var quit_button := _button("Quitter le jeu", func() -> void: get_tree().quit())
+	box.add_child(quit_button)
+	_common_nodes.append(quit_button)
 
 	# Réglages, sauvegardés dès qu'on les change.
-	box.add_child(_slider("Volume", Settings.volume, 0.0, 1.0, _on_volume_changed))
-	box.add_child(_slider("Musique", Settings.music_volume, 0.0, 1.0, _on_music_changed))
-	box.add_child(_slider("Sensibilité de la souris", Settings.mouse_sensitivity, 0.3, 2.5, _on_sensitivity_changed))
+	for row in [_slider("Volume", Settings.volume, 0.0, 1.0, _on_volume_changed),
+			_slider("Musique", Settings.music_volume, 0.0, 1.0, _on_music_changed),
+			_slider("Sensibilité de la souris", Settings.mouse_sensitivity, 0.3, 2.5, _on_sensitivity_changed)]:
+		box.add_child(row)
+		_common_nodes.append(row)
 	var outlines := CheckBox.new()
 	outlines.text = "Contours style BUTIN"
 	outlines.button_pressed = Settings.outlines
@@ -98,6 +118,7 @@ func _ready() -> void:
 		Settings.outlines = on
 		Settings.save())
 	box.add_child(outlines)
+	_common_nodes.append(outlines)
 
 	_status = _label("", 17, Color(1.0, 0.75, 0.4))
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -156,8 +177,10 @@ func _open(pause_game: bool) -> void:
 
 
 func _show_section(section: Control) -> void:
-	for s in [_title_box, _lobby_box, _pause_box]:
+	for s in [_title_box, _lobby_box, _pause_box, _planque_box]:
 		s.visible = s == section
+	for node in _common_nodes:
+		node.visible = section != _planque_box
 
 
 func _on_play() -> void:
@@ -177,6 +200,45 @@ func _on_join() -> void:
 	_save_fields()
 	if Net.join_game(_address_field.text):
 		_show_lobby()
+
+
+## La planque : on y dépense son magot en équipement pour les prochains casses.
+func _show_planque() -> void:
+	_subtitle.text = "La planque"
+	_show_section(_planque_box)
+	_help.text = "L'équipement sert à chaque partie (en multijoueur, celui de chacun compte)."
+	_status.text = ""
+	_refresh_planque()
+
+
+func _refresh_planque() -> void:
+	_money_label.text = "Ton magot : %d $" % Profil.money
+	for child in _shop_rows.get_children():
+		child.queue_free()
+	for entry in Profil.CATALOG:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var text := _label("%s\n%s" % [entry["name"], entry["desc"]], 14, Color(0.9, 0.9, 0.95))
+		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(text)
+		var id: String = entry["id"]
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(150, 40)
+		button.add_theme_font_size_override("font_size", 17)
+		if Profil.has(id):
+			button.text = "Acheté ✓"
+			button.disabled = true
+		else:
+			button.text = "%d $" % int(entry["price"])
+			button.disabled = Profil.money < int(entry["price"])
+			button.pressed.connect(func() -> void:
+				if Profil.buy(id):
+					Sfx.play_ui("ui/confirmation", -4.0)
+					_refresh_planque())
+		row.add_child(button)
+		_shop_rows.add_child(row)
 
 
 func _on_leave_lobby() -> void:

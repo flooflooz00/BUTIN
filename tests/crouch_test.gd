@@ -7,6 +7,7 @@ var g: Node
 var p: Node
 
 func _initialize() -> void:
+	root.get_node("Profil").use_path("user://profil_test.cfg") # Jamais le vrai magot du joueur.
 	Engine.set_meta("skip_title", true)
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)

@@ -8,6 +8,7 @@ extends Node3D
 const LootScript := preload("res://loot/loot_item.gd")
 const ZoneScript := preload("res://core/extraction_zone.gd")
 const Props := preload("res://levels/props.gd")
+const Tuning := preload("res://core/tuning.gd")
 const GlassScript := preload("res://levels/breakable_glass.gd")
 const AlarmScript := preload("res://core/alarm.gd")
 
@@ -565,8 +566,13 @@ func _build_van() -> void:
 	Props.place(self, "butin_props/securityVan", Vector3(14.0, 0.04, 21.0), 90.0, 1.0)
 	security_van_door = Vector3(14.0 - 1.925 - 0.6, 0.1, 21.0)
 	extraction_zone = ZoneScript.new()
-	extraction_zone.setup(Vector3(4.0, 2.0, 3.0))
-	extraction_zone.position = Vector3(0.0, 1.0, 12.25)
+	# Avec la camionnette plus grande (achetée à la planque), la zone de chargement s'élargit.
+	if Net.team_has("camionnette"):
+		extraction_zone.setup(Tuning.BIG_VAN_ZONE)
+		extraction_zone.position = Vector3(0.0, 1.0, 12.0)
+	else:
+		extraction_zone.setup(Vector3(4.0, 2.0, 3.0))
+		extraction_zone.position = Vector3(0.0, 1.0, 12.25)
 	add_child(extraction_zone)
 
 

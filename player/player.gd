@@ -196,6 +196,8 @@ func _physics_process(delta: float) -> void:
 	if held and is_instance_valid(held):
 		# Plus l'objet est lourd, plus on avance lentement (à plusieurs, on va plus vite).
 		var strength := Tuning.STRENGTH * maxi(carriers, 1)
+		if held.mass > Tuning.LIFT_LIMIT and Profil.has("diable"):
+			strength *= Tuning.DOLLY_STRENGTH
 		speed = minf(speed, clampf(strength * 4.0 / held.mass, 0.8, WALK_SPEED))
 
 	if bitten_time > 0.0:
@@ -359,6 +361,10 @@ func _footsteps(delta: float, moving: bool, loudness: float, interval: float, vo
 	_step_timer -= delta
 	if _step_timer <= 0.0:
 		_step_timer = interval
+		if is_local and Profil.has("chaussures"):
+			# Chaussures silencieuses : on s'entend à peine marcher.
+			loudness *= Tuning.SHOES_NOISE
+			volume_db -= 8.0
 		var surface := Sfx.surface_at(get_world_3d(), global_position, [get_rid()])
 		Sfx.play_3d("impact/footstep_" + surface, global_position, volume_db)
 		if loudness > 0.0:

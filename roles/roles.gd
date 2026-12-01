@@ -29,6 +29,8 @@ var my_role := "braqueur"
 var balance_id := 0
 ## Hôte : la camionnette a été sabotée.
 var van_sabotaged := false
+## Hôte : la part de chacun après le vote (identifiant réseau -> $).
+var payouts := {}
 
 var main: Node
 ## Temps de recharge restant de chaque pouvoir (chez la balance).
@@ -280,10 +282,12 @@ func shares_text(accused: int) -> PackedStringArray:
 		bonus = int(objective * Tuning.BALANCE_BONUS_INNOCENT)
 	var share := total / maxi(receivers.size(), 1)
 	var parts := PackedStringArray()
+	payouts = {}
 	for id in Net.player_ids():
 		var amount := share if id in receivers else 0
 		if id == balance_id and accused != balance_id:
 			amount += bonus
+		payouts[id] = amount
 		parts.append("%s : %d $" % [Net.player_name(id), amount])
 	lines.append("Parts : " + " · ".join(parts))
 	if accused == balance_id or total >= objective:

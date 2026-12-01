@@ -107,6 +107,19 @@ const DOG_DISTRACT_TIME := 6.0
 ## Distance (m) jusqu'à laquelle un objet lancé attire son attention.
 const DOG_DISTRACT_RANGE := 14.0
 
+# --- Équipement de la planque -------------------------------------------------------
+
+## Chaussures silencieuses : le bruit des pas est multiplié par…
+const SHOES_NOISE := 0.4
+## Diable : la force pour traîner un objet lourd est multipliée par…
+const DOLLY_STRENGTH := 1.6
+## Sangles : les dégâts d'un objet porté sont multipliés par…
+const STRAPS_DAMAGE := 0.5
+## Pince coupante : couper l'alarme et libérer un coéquipier va… fois plus vite.
+const CUTTERS_SPEED := 2.0
+## Camionnette plus grande : taille de la zone de chargement (m), au lieu de 4 × 3.
+const BIG_VAN_ZONE := Vector3(6.0, 2.0, 4.0)
+
 # --- Objectif, camionnette, balance et vote (GDD) --------------------------------
 
 ## L'objectif d'argent de la partie est tiré au hasard entre ces deux montants ($).
