@@ -5,8 +5,9 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
 ## État actuel : prototype 0.9 (solo et multijoueur en réseau local)
 
 - La planque : le garage de la bande, en 3D. On s'y retrouve entre deux casses (à plusieurs, les amis y rejoignent l'hôte). Le tableau des contrats (E) pour choisir le prochain casse, l'établi (E) pour acheter de l'équipement (exposé sur l'étagère), le mur des trophées, et la camionnette (E) pour partir quand toute la bande est à bord
-- Les contrats, du plus facile au plus dur : la bijouterie du centre-ville (★, gratuite), la villa du notaire (★★, gratuite), le musée municipal (★★★, entrée payante, en préparation). L'entrée d'un contrat payant est payée par l'hôte, à chaque casse
+- Les contrats, du plus facile au plus dur : la bijouterie du centre-ville (★, gratuite), la villa du notaire (★★, gratuite), le musée municipal (★★★, entrée 3 000 $). L'entrée d'un contrat payant est payée par l'hôte, à chaque casse
 - La bijouterie : petite boutique, un gardien de nuit, des vitrines à bijoux à briser (touche E maintenue, bruyant), une ruelle discrète vers la porte de derrière
+- Le musée : trois galeries (la statue de 300 kg, des tableaux, une vitrine avec la couronne et le masque doré), quatre gardes, des caméras qui balaient les salles (rester dans leur cône = alarme), des lasers dans les passages (bas : sauter ; mi-hauteur : s'accroupir ; clignotants : attendre). Entrée discrète par le quai de chargement ; dans la salle de sécurité, la console (E maintenue 3 s) coupe toutes les caméras et tous les lasers
 - Ta part de chaque casse réussi va dans ton magot (sauvegardé), à dépenser en équipement : chaussures silencieuses, pince coupante, sangles, diable, camionnette plus grande
 
 - Objectif d'argent tiré au hasard à chaque partie ; la camionnette met 3 s à démarrer (tout le monde doit rester à bord)

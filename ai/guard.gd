@@ -70,6 +70,7 @@ func setup(p_route: Array[Vector3], p_players: Array) -> void:
 
 
 func _ready() -> void:
+	add_to_group(&"gardes") # Les lasers les laissent passer (ils ont leur badge).
 	_build_body()
 	NoiseBus.noise_made.connect(_on_noise)
 	if route.size() > 0:

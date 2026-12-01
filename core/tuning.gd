@@ -68,6 +68,18 @@ const GUARD_KO_TIME := 12.0
 ## Une console (3 kg) ou un portable (2 kg) lancés suffisent, une montre non.
 const GLASS_BREAK_MOMENTUM := 12.0
 
+# --- Sécurité du musée -----------------------------------------------------------
+
+## Distance de vue d'une caméra (m) et demi-angle de son cône (degrés).
+const CAMERA_RANGE := 10.0
+const CAMERA_HALF_ANGLE := 22.0
+## Secondes pour qu'une caméra repère un joueur (deux fois plus s'il est accroupi).
+const CAMERA_DETECT_TIME := 1.0
+## Vitesse du balayage des caméras (plus c'est grand, plus elles pivotent vite).
+const CAMERA_SWEEP_SPEED := 0.6
+## Secondes à rester devant la console de sécurité pour couper caméras et lasers.
+const CONSOLE_TIME := 3.0
+
 # --- Vitrines (bijouterie) ------------------------------------------------------
 
 ## Secondes à rester devant une vitrine (touche E) pour briser sa vitre.

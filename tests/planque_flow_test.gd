@@ -3,6 +3,7 @@ extends SceneTree
 
 var scene: Node
 var frame := 0
+var saved_money := 0
 var step := 0
 
 func _initialize() -> void:
@@ -61,12 +62,15 @@ func _planque() -> void:
 		scene._overlay.close()
 		var slot = scene.garage._equipment_slots["pince"]
 		print("achat pince : ", ok, " ; pince exposee sur l'etagere : ", slot.get_node("Modele").visible)
-		# Contrat pas encore prêt : refusé.
+		# Le musée coûte 3000 $ d'entrée : avec 100 $ en poche, c'est refusé.
+		saved_money = root.get_node("Profil").money
+		root.get_node("Profil").money = 100
 		Net().set_contract("musee")
 	if frame == 26:
 		p.global_position = scene.garage.spots["van"]
 		scene._interact("van")
-		print("musee (pas pret) : '", scene._flash.text, "'")
+		print("musee (100 $ en poche) : '", scene._flash.text, "' ; scene=", current_scene.name)
+		root.get_node("Profil").money = saved_money
 		Net().set_contract("villa")
 	if frame == 30:
 		scene._interact("van") # En route !

@@ -84,6 +84,7 @@ func setup(p_peer_id: int, p_is_local: bool, model_index: int, p_name: String) -
 
 
 func _ready() -> void:
+	add_to_group(&"joueurs") # Les caméras et les lasers du musée surveillent ce groupe.
 	# Couche 1 = le monde, couche 2 = les vitres : le joueur se cogne aux deux.
 	collision_mask = 1 | 2
 	_collider = CollisionShape3D.new()

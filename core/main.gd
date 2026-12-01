@@ -40,6 +40,9 @@ var music: MusicScript
 var roles: RolesScript
 ## Hôte : secondes avant que la camionnette démarre (-1 = pas de départ en cours).
 var departure_left := -1.0
+## L'horloge de la partie (secondes depuis le début), la même chez tous les joueurs :
+## les caméras et les lasers clignotants s'en servent pour bouger en même temps partout.
+var elapsed := 0.0
 var finished := false
 var _last_tick := -1
 ## L'objet de butin que le joueur regarde (sa valeur s'affiche au-dessus).
@@ -148,6 +151,7 @@ func _process(delta: float) -> void:
 		return
 	var alarm := level.alarm
 	if Net.is_host():
+		elapsed += delta
 		alarm.host_tick(delta, players.values())
 	music.intense = alarm.ringing
 	if Net.is_host():
@@ -226,6 +230,8 @@ func _on_alarm_started(reason: String) -> void:
 		"aube": "Le jour se lève : un voisin appelle la police !",
 		"sms": "Un appel anonyme a prévenu la police !",
 		"vitrine": "Une vitrine brisée a déclenché l'alarme !",
+		"camera": "Une caméra t'a repéré : l'alarme sonne !",
+		"laser": "Un laser a été coupé : l'alarme sonne !",
 	}.get(reason, "L'alarme sonne !")
 	var delay := int(level.alarm.police_delay)
 	var when := "%d minutes" % (delay / 60) if delay % 60 == 0 else "%d min %02d" % [delay / 60, delay % 60]
@@ -645,7 +651,7 @@ func _build_snapshot() -> Array:
 		var held_index: int = p.held.get("loot_index") if p.held else -1
 		player_states.append([id, p.net_state(), held_index, p.bag])
 	var forcables := get_tree().get_nodes_in_group(&"forcable").map(func(n: Node) -> float: return n.call("net_state"))
-	return [level.alarm.net_state(), loot, guard_states, player_states, dog.net_state() if dog else [], _rescue, departure_left, forcables]
+	return [level.alarm.net_state(), loot, guard_states, player_states, dog.net_state() if dog else [], _rescue, departure_left, forcables, elapsed]
 
 
 ## Invité : applique l'instantané reçu de l'hôte.
@@ -665,6 +671,7 @@ func _snapshot(data: Array) -> void:
 		dog.net_apply(data[4])
 	_rescue = data[5]
 	departure_left = data[6]
+	elapsed = data[8]
 	var forcables := get_tree().get_nodes_in_group(&"forcable")
 	for i in mini(forcables.size(), data[7].size()):
 		forcables[i].call("net_apply", data[7][i])
