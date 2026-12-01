@@ -64,6 +64,16 @@ L'hôte simule tout (objets, gardes, chrono) et l'envoie aux autres 20 fois par 
 | Entrée | Rejouer après la fin (l'hôte, en multijoueur) |
 | Clic gauche (spectateur) | Regarder un autre coéquipier |
 
+## Tests automatiques
+
+Le dossier `tests/` contient des tests qui jouent une petite partie tout seuls, sans fenêtre (gardes, butin, alarme, sac, chien, étage, réseau à deux…). Pour tous les lancer :
+
+```
+powershell -ExecutionPolicy Bypass -File tests\lancer_tests.ps1
+```
+
+Le résumé affiche « OK » pour chaque test qui s'est déroulé sans erreur.
+
 ## Organisation du code
 
 | Dossier | Contenu |
@@ -75,6 +85,7 @@ L'hôte simule tout (objets, gardes, chrono) et l'envoie aux autres 20 fois par 
 | `ui/` | Interface |
 | `ai/` | Gardes |
 | `assets/` | Modèles 3D BUTIN (originaux, faits dans Blender) et sons Kenney (CC0), voir `CREDITS.md` |
+| `tests/` | Tests automatiques et leur lanceur `lancer_tests.ps1` |
 | `tools/` | Petits scripts utilitaires, et `tools/blender/` : les modèles BUTIN construits dans Blender par script |
 | `net/` | Connexion réseau et salon d'attente (`net.gd`) |
 | `roles/` | À venir : la balance et le vote |
