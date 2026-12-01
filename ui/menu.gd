@@ -1,8 +1,11 @@
 extends CanvasLayer
-## Menu du jeu :
-## - écran titre au lancement, devant la planque (jouer, héberger ou rejoindre une partie) ;
-## - menu pause avec Échap (en multijoueur, le jeu continue derrière).
+## Le menu pause (touche Échap), à la planque et pendant un casse.
+## En multijoueur, le jeu continue derrière. L'écran d'accueil est ailleurs (ui/accueil.gd).
 ## Il continue de fonctionner quand le jeu est en pause (process_mode = ALWAYS).
+
+const StyleUi := preload("res://ui/style_ui.gd")
+const OptionsBox := preload("res://ui/options_box.gd")
+const ACCUEIL_SCENE := "res://scenes/accueil.tscn"
 
 signal play_pressed
 ## Abandonner le casse et retourner à la planque (l'hôte, ou le joueur seul).
@@ -14,12 +17,6 @@ var _subtitle: Label
 var _status: Label
 var _help: Label
 var _panel: Control
-# Écran titre.
-var _title_box: VBoxContainer
-var _name_field: LineEdit
-var _address_field: LineEdit
-# Menu pause.
-var _pause_box: VBoxContainer
 var _resume_button: Button
 var _restart_button: Button
 var _leave_button: Button
@@ -28,93 +25,64 @@ var _leave_button: Button
 func _ready() -> void:
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	visible = false
 
-	# Fond sombre qui laisse deviner le décor derrière.
+	# Fond sombre qui laisse deviner le décor derrière, et bandes « chantier » en haut et en bas.
 	_panel = ColorRect.new()
-	(_panel as ColorRect).color = Color(0.02, 0.03, 0.08, 0.72)
+	(_panel as ColorRect).color = Color(0.02, 0.02, 0.04, 0.7)
 	_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_panel.theme = StyleUi.theme()
 	add_child(_panel)
+	for top in [true, false]:
+		var bar := StyleUi.stripes_bar(22)
+		bar.set_anchors_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
+		if not top:
+			bar.offset_top = -22
+		_panel.add_child(bar)
 
 	# Le menu est toujours centré dans la fenêtre, quelle que soit sa taille.
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_panel.add_child(center)
+	var frame := PanelContainer.new()
+	frame.custom_minimum_size = Vector2(580, 0)
+	center.add_child(frame)
 	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(560, 0)
-	box.add_theme_constant_override("separation", 8)
-	center.add_child(box)
+	box.add_theme_constant_override("separation", 10)
+	frame.add_child(box)
 
-	box.add_child(_label("BUTIN", 72, Color(1.0, 0.8, 0.25)))
-	_subtitle = _label("", 22, Color(0.85, 0.85, 0.95))
+	var title := StyleUi.title_label(64)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	_subtitle = _label("", 24, StyleUi.BLANC)
 	box.add_child(_subtitle)
 
-	# --- Écran titre ---
-	_title_box = _section(box)
-	_name_field = _field("Pseudo", Settings.player_name, 16)
-	_title_box.add_child(_row("Pseudo", _name_field))
-	_title_box.add_child(_button("Jouer seul", _on_play))
-	_title_box.add_child(_button("Héberger (tes amis te rejoignent à la planque)", _on_host))
-	_address_field = _field("Adresse IP de l'hôte", Settings.join_address, 64)
-	var join_row := HBoxContainer.new()
-	join_row.add_theme_constant_override("separation", 8)
-	join_row.add_child(_address_field)
-	var join_button := _button("Rejoindre", _on_join)
-	join_button.custom_minimum_size.x = 180
-	join_row.add_child(join_button)
-	_title_box.add_child(join_row)
-
-	# --- Menu pause ---
-	_pause_box = _section(box)
 	_resume_button = _button("Reprendre", _on_play)
-	_pause_box.add_child(_resume_button)
+	box.add_child(_resume_button)
 	_restart_button = _button("Abandonner : retour à la planque", func() -> void: restart_pressed.emit())
-	_pause_box.add_child(_restart_button)
+	box.add_child(_restart_button)
 	_leave_button = _button("Quitter la bande (retour à ta planque)", func() -> void: leave_pressed.emit())
-	_pause_box.add_child(_leave_button)
-
+	box.add_child(_leave_button)
+	box.add_child(_button("Menu principal", _to_main_menu))
 	box.add_child(_button("Quitter le jeu", func() -> void: get_tree().quit()))
 
-	# Réglages, sauvegardés dès qu'on les change.
-	box.add_child(_slider("Volume", Settings.volume, 0.0, 1.0, _on_volume_changed))
-	box.add_child(_slider("Musique", Settings.music_volume, 0.0, 1.0, _on_music_changed))
-	box.add_child(_slider("Sensibilité de la souris", Settings.mouse_sensitivity, 0.3, 2.5, _on_sensitivity_changed))
-	var outlines := CheckBox.new()
-	outlines.text = "Contours style BUTIN"
-	outlines.button_pressed = Settings.outlines
-	outlines.add_theme_font_size_override("font_size", 18)
-	outlines.toggled.connect(func(on: bool) -> void:
-		Settings.outlines = on
-		Settings.save())
-	box.add_child(outlines)
+	var separator := HSeparator.new()
+	separator.add_theme_constant_override("separation", 14)
+	box.add_child(separator)
+	box.add_child(OptionsBox.new())
 
 	_status = _label("", 17, Color(1.0, 0.75, 0.4))
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_status)
-	_help = _label("", 15, Color(0.75, 0.78, 0.9))
-	_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_help = _label("", 15, Color(0.78, 0.8, 0.9))
 	box.add_child(_help)
 
 	Net.status_changed.connect(func(text: String) -> void: _status.text = text)
-
-
-## Écran titre, au lancement du jeu (devant la planque).
-func show_title() -> void:
-	_subtitle.text = "Le casse, c'est entre amis"
-	_show_section(_title_box)
-	_help.text = "Prépare tes casses à la planque, choisis un contrat au tableau, et monte dans la camionnette.\n" \
-		+ "À plusieurs : l'un héberge, les autres rejoignent avec son adresse IP (127.0.0.1 sur le même PC)."
-	# Message laissé par la partie précédente (l'hôte est parti…).
-	_status.text = str(Engine.get_meta("net_message", ""))
-	if Engine.has_meta("net_message"):
-		Engine.remove_meta("net_message")
-	_open(true)
 
 
 ## Menu pause, avec Échap. in_planque : à la planque, il n'y a pas de casse à abandonner.
 func show_pause(game_over: bool, in_planque := false) -> void:
 	var online := Net.is_online()
 	_subtitle.text = "Partie terminée" if game_over else "Pause"
-	_show_section(_pause_box)
 	_resume_button.visible = not game_over
 	# Seul l'hôte (ou le joueur seul) ramène la bande à la planque.
 	_restart_button.visible = Net.is_host() and not in_planque
@@ -142,117 +110,40 @@ func _open(pause_game: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-func _show_section(section: Control) -> void:
-	for s in [_title_box, _pause_box]:
-		s.visible = s == section
-
-
 func _on_play() -> void:
 	close()
 	play_pressed.emit()
 
 
-func _on_host() -> void:
-	_save_fields()
-	if Net.host_game():
-		_on_play() # On est déjà à la planque : les amis vont nous y rejoindre.
-
-
-func _on_join() -> void:
-	_save_fields()
-	Net.join_game(_address_field.text)
-
-
-func _save_fields() -> void:
-	Settings.player_name = _name_field.text.strip_edges().left(16)
-	if Settings.player_name == "":
-		Settings.player_name = "Joueur"
-	Settings.join_address = _address_field.text.strip_edges()
-	Settings.save()
-	Net.my_name = Settings.player_name
-
-
-func _on_volume_changed(value: float) -> void:
-	Settings.volume = value
-	Settings.apply()
-	Settings.save()
-
-
-func _on_music_changed(value: float) -> void:
-	Settings.music_volume = value
-	Settings.save()
-	for music in get_tree().get_nodes_in_group(&"musique"):
-		music.call("apply_volume")
-
-
-func _on_sensitivity_changed(value: float) -> void:
-	Settings.mouse_sensitivity = value
-	Settings.save()
+## Retour à l'écran d'accueil : on quitte la partie à plusieurs, s'il y en a une.
+func _to_main_menu() -> void:
+	Net.leave()
+	close()
+	get_tree().change_scene_to_file(ACCUEIL_SCENE)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Échap referme le menu pause (pas l'écran titre).
-	if visible and event.is_action_pressed("ui_cancel") and _pause_box.visible and _resume_button.visible:
+	# Échap referme le menu pause.
+	if visible and event.is_action_pressed("ui_cancel") and _resume_button.visible:
 		get_viewport().set_input_as_handled()
 		_on_play()
-
-
-# --- Petits outils d'interface ----------------------------------------------------
-
-func _section(parent: Control) -> VBoxContainer:
-	var section := VBoxContainer.new()
-	section.add_theme_constant_override("separation", 8)
-	parent.add_child(section)
-	return section
 
 
 func _label(text: String, size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_constant_override("outline_size", 8)
-	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	return label
 
 
 func _button(text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(0, 44)
+	button.custom_minimum_size = Vector2(0, 46)
 	button.add_theme_font_size_override("font_size", 21)
 	button.pressed.connect(action)
+	StyleUi.juice(button)
 	return button
-
-
-func _field(placeholder: String, text: String, max_length: int) -> LineEdit:
-	var field := LineEdit.new()
-	field.placeholder_text = placeholder
-	field.text = text
-	field.max_length = max_length
-	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	field.add_theme_font_size_override("font_size", 20)
-	return field
-
-
-func _row(text: String, control: Control) -> Control:
-	var row := HBoxContainer.new()
-	var label := _label(text, 18, Color(0.85, 0.85, 0.95))
-	label.custom_minimum_size = Vector2(200, 0)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	row.add_child(label)
-	row.add_child(control)
-	return row
-
-
-func _slider(text: String, start: float, min_value: float, max_value: float, on_change: Callable) -> Control:
-	var slider := HSlider.new()
-	slider.min_value = min_value
-	slider.max_value = max_value
-	slider.step = 0.05
-	slider.value = start
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.value_changed.connect(on_change)
-	return _row(text, slider)

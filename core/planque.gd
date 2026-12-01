@@ -57,12 +57,12 @@ func _ready() -> void:
 		_hud.visible = true
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
 	menu.leave_pressed.connect(_leave)
-	if Engine.has_meta("skip_title"):
-		menu.close()
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	else:
-		_hud.visible = false
-		menu.show_title()
+	menu.close()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# Message laissé par la partie précédente (l'hôte est parti…).
+	if Engine.has_meta("net_message"):
+		flash.call_deferred(str(Engine.get_meta("net_message")), Color(1.0, 0.6, 0.4))
+		Engine.remove_meta("net_message")
 	if Net.is_online() and not Net.is_host():
 		_client_ready.rpc_id(1)
 

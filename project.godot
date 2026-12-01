@@ -11,8 +11,12 @@ config_version=5
 [application]
 
 config/name="BUTIN"
-run/main_scene="res://scenes/planque.tscn"
+run/main_scene="res://scenes/accueil.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
+config/icon="res://icon.png"
+boot_splash/bg_color=Color(0.04, 0.05, 0.13, 1)
+boot_splash/image="res://icon.png"
+boot_splash/fullsize=false
 
 [autoload]
 

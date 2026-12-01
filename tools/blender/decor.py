@@ -981,6 +981,27 @@ def laptop(root, w, h, d):
         rotation=(R(-15), 0, 0))
 
 
+def logoBag(root, w, h, d):
+    """Le logo de BUTIN : un gros sac de butin jaune, noué d'une corde noire, avec un « $ »."""
+    toile = m("Toile_jaune", JAUNE, roughness=0.9)
+    noir = m("Noir_logo", NOIR, roughness=0.6)
+    sx = w / 0.92
+    sz = h / 1.1
+    profil = [(0.05, 0.0), (0.33, 0.03), (0.44, 0.16), (0.46, 0.36), (0.42, 0.54), (0.30, 0.68),
+              (0.15, 0.78), (0.12, 0.84), (0.17, 0.92), (0.24, 1.0), (0.22, 1.06), (0.08, 1.09)]
+    lathe("Sac", [(r * sx, z * sz) for r, z in profil], (0, 0, 0), toile, root, segments=14)
+    # La corde nouée au col du sac, et ses deux bouts qui pendent.
+    lathe("Corde", [(0.135 * sx, 0.79 * sz), (0.15 * sx, 0.8 * sz), (0.15 * sx, 0.86 * sz), (0.135 * sx, 0.87 * sz)],
+          (0, 0, 0), noir, root, segments=14)
+    for side in (-1, 1):
+        cylinder("Bout", 0.025 * sx, 0.22 * sz, (side * 0.07 * sx, -0.16 * sx, 0.72 * sz), noir, root, segments=6,
+                 rotation=(R(-15), R(side * 20), 0))
+    # Le « $ » sur le devant, et deux pièces recousues pour faire « vieux sac ».
+    text("Dollar", "$", 0.55 * sz, (0, -0.445 * sx, 0.36 * sz), noir, root, extrude=0.03)
+    box("Piece", (0.14 * sx, 0.03, 0.11 * sz), (0.22 * sx, -0.39 * sx, 0.2 * sz), m("Piece_ocre", MOUTARDE, roughness=0.9),
+        root, bevel=0.01, rotation=(0, R(-8), R(35)))
+
+
 # =====================================================================================
 
 # Tailles (largeur, hauteur, profondeur), en mètres, comme mesurées dans Godot.
@@ -1001,7 +1022,7 @@ PROPS = {
     "displayCase": (1.4, 0.95, 0.7), "counter": (2.4, 1.0, 0.7), "cashRegister": (0.45, 0.4, 0.4),
     "securityCamera": (0.3, 0.3, 0.5), "securityConsole": (1.6, 1.4, 0.7), "museumBench": (1.8, 0.45, 0.5), "ropePost": (0.3, 0.95, 0.3),
     "securityVan": (2.1, 1.89, 3.85), "alarmPanel": (0.32, 0.42, 0.08), "sirenBox": (0.45, 0.45, 0.22), "policeCar": (1.9, 1.55, 4.3),
-    "bedDouble": (1.7, 1.1, 2.2), "nightstand": (0.5, 0.55, 0.42), "wardrobe": (1.6, 2.1, 0.62),
+    "logoBag": (0.92, 1.1, 0.92), "bedDouble": (1.7, 1.1, 2.2), "nightstand": (0.5, 0.55, 0.42), "wardrobe": (1.6, 2.1, 0.62),
     "dresser": (1.3, 0.9, 0.5), "armchair": (0.9, 0.95, 0.85), "poolTable": (2.3, 0.85, 1.3), "pedestal": (0.6, 1.0, 0.6),
 }
 LOOT = {

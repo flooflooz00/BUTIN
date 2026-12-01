@@ -5,6 +5,8 @@ extends CanvasLayer
 ## Le joueur a voté. target_id : l'accusé, ou 0 pour « Personne ».
 signal voted(target_id: int)
 
+const StyleUi := preload("res://ui/style_ui.gd")
+
 var _time_left := 0.0
 var _timer_label: Label
 var _info: Label
@@ -18,14 +20,18 @@ func open(ids: Array, names: Array, me: int, duration: float, can_vote: bool) ->
 	var panel := ColorRect.new()
 	panel.color = Color(0.02, 0.03, 0.08, 0.85)
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	panel.theme = StyleUi.theme()
 	add_child(panel)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.add_child(center)
+	var frame := PanelContainer.new()
+	center.add_child(frame)
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(520, 0)
 	box.add_theme_constant_override("separation", 10)
-	center.add_child(box)
+	frame.add_child(box)
+	box.add_child(StyleUi.stripes_bar(14))
 
 	box.add_child(_label("VOTE DANS LA CAMIONNETTE", 40, Color(1.0, 0.8, 0.25)))
 	box.add_child(_label("Qui est la balance ?", 26, Color.WHITE))

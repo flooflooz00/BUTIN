@@ -5,6 +5,8 @@ extends CanvasLayer
 
 signal closed
 
+const StyleUi := preload("res://ui/style_ui.gd")
+
 var box: VBoxContainer
 var _player: Node
 
@@ -16,17 +18,25 @@ func open_for(player: Node, title: String) -> void:
 	if _player:
 		_player.set_physics_process(false)
 	var panel := ColorRect.new()
-	panel.color = Color(0.02, 0.03, 0.08, 0.82)
+	panel.color = Color(0.02, 0.02, 0.04, 0.75)
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	panel.theme = StyleUi.theme()
 	add_child(panel)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.add_child(center)
+	# Une fiche au style BUTIN : cadre jaune, bande « chantier » en haut.
+	var frame := PanelContainer.new()
+	center.add_child(frame)
+	var inner := VBoxContainer.new()
+	inner.add_theme_constant_override("separation", 10)
+	frame.add_child(inner)
+	inner.add_child(StyleUi.stripes_bar(14))
 	box = VBoxContainer.new()
 	box.custom_minimum_size = Vector2(760, 0)
 	box.add_theme_constant_override("separation", 8)
-	center.add_child(box)
-	box.add_child(label(title, 34, Color(1.0, 0.8, 0.25)))
+	inner.add_child(box)
+	box.add_child(label(title, 36, StyleUi.JAUNE))
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -62,4 +72,5 @@ func button(text: String, action: Callable, width := 0.0) -> Button:
 	b.custom_minimum_size = Vector2(width, 42)
 	b.add_theme_font_size_override("font_size", 18)
 	b.pressed.connect(action)
+	StyleUi.juice(b)
 	return b

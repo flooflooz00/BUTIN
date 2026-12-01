@@ -12,6 +12,8 @@ var music_volume := 0.6
 var mouse_sensitivity := 1.0
 ## Contours de bande dessinée autour des formes (le style BUTIN).
 var outlines := true
+## Jeu en plein écran (sinon, dans une fenêtre).
+var fullscreen := false
 ## Pseudo affiché au-dessus du personnage en multijoueur.
 var player_name := "Joueur"
 ## Dernière adresse utilisée pour rejoindre une partie (127.0.0.1 = ce même ordinateur).
@@ -27,6 +29,7 @@ func _ready() -> void:
 		music_volume = float(file.get_value("audio", "musique", music_volume))
 		player_name = str(file.get_value("multijoueur", "pseudo", player_name))
 		join_address = str(file.get_value("multijoueur", "adresse", join_address))
+		fullscreen = bool(file.get_value("graphismes", "plein_ecran", fullscreen))
 	apply()
 
 
@@ -34,6 +37,12 @@ func _ready() -> void:
 func apply() -> void:
 	AudioServer.set_bus_mute(0, volume <= 0.01)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.01)))
+	if DisplayServer.get_name() != "headless":
+		var is_full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+		if fullscreen and not is_full:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		elif not fullscreen and is_full:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 
 
 func save() -> void:
@@ -44,4 +53,5 @@ func save() -> void:
 	file.set_value("audio", "musique", music_volume)
 	file.set_value("multijoueur", "pseudo", player_name)
 	file.set_value("multijoueur", "adresse", join_address)
+	file.set_value("graphismes", "plein_ecran", fullscreen)
 	file.save(SAVE_PATH)
