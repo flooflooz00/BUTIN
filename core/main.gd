@@ -212,14 +212,12 @@ func _on_alarm_started(reason: String) -> void:
 		"aube": "Le jour se lève : un voisin appelle la police !",
 		"sms": "Un appel anonyme a prévenu la police !",
 	}.get(reason, "L'alarme sonne !")
-	hud.flash("%s
-La police arrive dans %d minutes." % [why, int(Tuning.POLICE_DELAY / 60.0)], Color(1.0, 0.3, 0.25))
+	hud.flash("%s\nLa police arrive dans %d minutes." % [why, int(Tuning.POLICE_DELAY / 60.0)], Color(1.0, 0.3, 0.25))
 	Sfx.play_ui("ui/glitch", -2.0)
 
 
 func _on_alarm_disabled() -> void:
-	hud.flash("Alarme coupée !
-Les gardes ne pourront plus la déclencher.", Color(0.5, 1.0, 0.5))
+	hud.flash("Alarme coupée !\nLes gardes ne pourront plus la déclencher.", Color(0.5, 1.0, 0.5))
 
 
 func _physics_process(_delta: float) -> void:

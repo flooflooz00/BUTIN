@@ -113,8 +113,7 @@ func _game1() -> void:
 		p.release_requested.emit()
 	if g == 425:
 		var al = main.level.alarm
-		_log("alarme chez l'invite : sonne=%s raison=%s police dans %d s sirene=%s ; HUD '%s' ; annonce '%s'" % [al.ringing, al.reason, int(al.police_left), al._siren_sound.playing, main.hud.timer_label.text, main.hud.flash_label.text.replace("
-", " / ")])
+		_log("alarme chez l'invite : sonne=%s raison=%s police dans %d s sirene=%s ; HUD '%s' ; annonce '%s'" % [al.ringing, al.reason, int(al.police_left), al._siren_sound.playing, main.hud.timer_label.text, main.hud.flash_label.text.replace("\n", " / ")])
 	if g == 480:
 		_log("attrape=%s ; statut='%s' ; je regarde : %s" % [p.caught, main.hud.status_label.text.replace("\n", " "),
 			main._spectated.name if main._spectated else "moi"])
