@@ -43,6 +43,8 @@ const LOOT_MATERIALS := {
 var player_spawn := Vector3(0.0, 0.1, 9.0)
 var player_spawn_yaw := 0.0 # Regarde vers le nord, donc vers la maison.
 var extraction_zone: ZoneScript
+## Là où il faut se tenir (derrière le fourgon de sécurité) pour libérer un coéquipier attrapé.
+var security_van_door := Vector3.ZERO
 ## L'alarme : boîtier près de l'entrée, sirène sur la façade.
 var alarm: AlarmScript
 ## Routes de patrouille des gardes : une liste de points par garde, parcourue en aller-retour.
@@ -558,6 +560,10 @@ func _loot(item_name: String, value: int, mass: float, size: Vector3, fragility:
 
 func _build_van() -> void:
 	Props.place(self, "butin_props/van", Vector3(0.0, 0.04, 16.0), 0.0, 1.0)
+	# Le fourgon de la société de sécurité, garé dans la rue : les braqueurs attrapés y sont
+	# enfermés, et leurs coéquipiers peuvent les libérer par les portes arrière.
+	Props.place(self, "butin_props/securityVan", Vector3(14.0, 0.04, 21.0), 90.0, 1.0)
+	security_van_door = Vector3(14.0 - 1.925 - 0.6, 0.1, 21.0)
 	extraction_zone = ZoneScript.new()
 	extraction_zone.setup(Vector3(4.0, 2.0, 3.0))
 	extraction_zone.position = Vector3(0.0, 1.0, 12.25)

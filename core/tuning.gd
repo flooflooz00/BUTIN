@@ -68,6 +68,13 @@ const GUARD_KO_TIME := 12.0
 ## Une console (3 kg) ou un portable (2 kg) lancés suffisent, une montre non.
 const GLASS_BREAK_MOMENTUM := 12.0
 
+# --- Libérer un coéquipier ------------------------------------------------------
+
+## Secondes à rester derrière le fourgon de sécurité (touche E) pour libérer un coéquipier.
+const RESCUE_TIME := 3.0
+## Bruit du cadenas qu'on force, toutes les secondes.
+const RESCUE_NOISE := 0.4
+
 # --- Chien de garde ------------------------------------------------------------
 
 ## Vitesse du chien qui se promène (m/s).

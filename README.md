@@ -9,7 +9,7 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
 - Multijoueur de 2 à 6 joueurs en réseau local (ou sur le même PC) : un joueur héberge, les autres rejoignent avec son adresse IP
   - on voit les autres joueurs : le braqueur BUTIN (cagoule, salopette jaune, bras trop longs qui s'étirent jusqu'à l'objet porté), avec sa couleur et son pseudo
   - on porte les gros objets à plusieurs (les forces s'additionnent)
-  - un joueur attrapé par un garde devient spectateur et regarde à travers les yeux de ses coéquipiers
+  - un joueur attrapé par un garde est enfermé dans le fourgon de sécurité garé dans la rue : il regarde à travers les yeux de ses coéquipiers, qui peuvent le libérer en restant derrière le fourgon (touche E, 3 s, bruyant). Son sac est confisqué
   - pour partir, tous les joueurs encore libres doivent être dans la zone de la camionnette
 - Carte « La villa du notaire » : maison meublée sur deux étages (en bas : bureau, cuisine, salle à manger, salon ; en haut, par l'escalier : chambre du notaire, salle de musique, salle de jeux avec billard), jardin clôturé, rue et camionnette
 - Butin de l'étage : collier de diamants, lingots d'or (bien cachés), statue en bronze, guitare de collection

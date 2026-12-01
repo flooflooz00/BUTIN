@@ -289,17 +289,23 @@ func set_held(item: RigidBody3D) -> void:
 
 
 ## Attrapé par un garde : le joueur devient spectateur (invisible, il ne gêne plus personne).
+## Libéré par un coéquipier : il revient dans la partie.
 func set_caught(on: bool) -> void:
 	caught = on
 	if on:
 		set_held(null)
+		bag.clear() # Le sac est confisqué.
 		collision_layer = 0
 		collision_mask = 0
 		velocity = Vector3.ZERO
-		if _model:
-			_model.visible = false
-		if _name_label:
-			_name_label.visible = false
+	else:
+		collision_layer = 1
+		collision_mask = 1 | 2
+		bitten_time = 0.0
+	if _model:
+		_model.visible = not on
+	if _name_label:
+		_name_label.visible = not on
 
 
 # --- Réseau ------------------------------------------------------------------------

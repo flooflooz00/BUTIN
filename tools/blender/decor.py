@@ -491,6 +491,39 @@ def van(root, w, h, d):
     text("Logo_arriere", "$", 0.5, (0, d / 2 + 0.015, h * 0.62), noir, root, rotation=(R(90), 0, R(180)), extrude=0.01)
 
 
+def securityVan(root, w, h, d):
+    """Le fourgon de la société de sécurité : les braqueurs attrapés y sont enfermés."""
+    blanc = m("Securite_blanc", BLANC, roughness=0.45)
+    marine = m("Securite_marine", (0.06, 0.10, 0.30), roughness=0.45)
+    noir = m("Noir", NOIR)
+    vitre = m("Vitre", (0.1, 0.16, 0.26), roughness=0.15, metallic=0.3)
+    wheel_r = 0.36
+    body_bottom = 0.28
+    cab = d * 0.3
+    box("Soute", (w, d - cab, h - body_bottom), (0, cab / 2, body_bottom + (h - body_bottom) / 2), blanc, root, bevel=0.1)
+    box("Cabine", (w, cab + 0.1, h * 0.72 - body_bottom), (0, -d / 2 + cab / 2, body_bottom + (h * 0.72 - body_bottom) / 2), blanc, root, bevel=0.12)
+    box("Bande", (w + 0.01, d - 0.3, 0.3), (0, 0.0, body_bottom + 0.4), marine, root, bevel=0.02)
+    box("Pare_brise", (w - 0.2, 0.05, h * 0.25), (0, -d / 2 + 0.1, h * 0.58), vitre, root, bevel=0.02, rotation=(R(-18), 0, 0))
+    for side in (-1, 1):
+        box("Vitre_porte", (0.04, cab * 0.6, h * 0.22), (side * w / 2, -d / 2 + cab * 0.5, h * 0.55), vitre, root, bevel=0.01)
+        text("Enseigne", "SÉCURITÉ", 0.3, (side * (w / 2 + 0.006), cab / 2 + 0.05, h * 0.7), marine, root,
+             rotation=(R(90), 0, R(90) * side), extrude=0.005)
+        for y in (-d / 2 + 0.65, d / 2 - 0.7):
+            cylinder("Roue", wheel_r, 0.28, (side * (w / 2 - 0.12), y, wheel_r), noir, root, segments=14, rotation=(0, R(90), 0))
+            cylinder("Enjoliveur", wheel_r * 0.5, 0.3, (side * (w / 2 - 0.12), y, wheel_r), m("Inox", INOX, roughness=0.3, metallic=1.0), root,
+                     segments=10, rotation=(0, R(90), 0))
+        box("Phare", (0.28, 0.05, 0.14), (side * (w / 2 - 0.3), -d / 2 - 0.02, body_bottom + 0.42), m("Phare", CREME, emission=3.0), root, bevel=0.02)
+    # Portes arrière grillagées, avec un gros cadenas : c'est là qu'on libère les copains.
+    for side in (-1, 1):
+        box("Porte_arriere", (w / 2 - 0.08, 0.04, h - body_bottom - 0.35), (side * w / 4, d / 2 + 0.01, body_bottom + (h - body_bottom) / 2),
+            blanc, root, bevel=0.02)
+        box("Grille", (w / 2 - 0.4, 0.02, 0.45), (side * w / 4, d / 2 + 0.035, h * 0.68), m("Grille", GRIS_FONCE, metallic=0.6), root, bevel=0)
+    box("Cadenas", (0.14, 0.06, 0.16), (0, d / 2 + 0.06, h * 0.48), m("Cadenas", OR, roughness=0.3, metallic=1.0), root, bevel=0.02)
+    box("Gyro", (0.5, 0.2, 0.1), (0, -d * 0.1, h + 0.02), m("Gyro_orange", (1.0, 0.55, 0.05), emission=1.5), root, bevel=0.03)
+    box("Pare_choc_avant", (w + 0.04, 0.14, 0.18), (0, -d / 2 - 0.02, body_bottom + 0.1), noir, root, bevel=0.04)
+    box("Pare_choc_arriere", (w + 0.04, 0.14, 0.18), (0, d / 2 + 0.02, body_bottom + 0.1), noir, root, bevel=0.04)
+
+
 # =====================================================================================
 #  Alarme et police
 # =====================================================================================
@@ -724,7 +757,7 @@ PROPS = {
     "rugRectangle": (3.45, 0.02, 2.02), "rugRound": (2.02, 0.02, 2.02), "tableCloth": (1.85, 0.72, 0.98),
     "tableCoffee": (1.45, 0.51, 0.88), "tree_default": (3.96, 8.97, 3.43), "tree_detailed": (4.45, 7.0, 4.0),
     "tree_fat": (3.96, 6.04, 3.43), "tree_oak": (3.36, 6.44, 3.88), "van": (2.1, 1.89, 3.85),
-    "alarmPanel": (0.32, 0.42, 0.08), "sirenBox": (0.45, 0.45, 0.22), "policeCar": (1.9, 1.55, 4.3),
+    "securityVan": (2.1, 1.89, 3.85), "alarmPanel": (0.32, 0.42, 0.08), "sirenBox": (0.45, 0.45, 0.22), "policeCar": (1.9, 1.55, 4.3),
     "bedDouble": (1.7, 1.1, 2.2), "nightstand": (0.5, 0.55, 0.42), "wardrobe": (1.6, 2.1, 0.62),
     "dresser": (1.3, 0.9, 0.5), "armchair": (0.9, 0.95, 0.85), "poolTable": (2.3, 0.85, 1.3), "pedestal": (0.6, 1.0, 0.6),
 }

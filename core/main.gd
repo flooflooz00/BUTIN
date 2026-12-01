@@ -40,6 +40,9 @@ var _net_frame := 0
 var _ready_peers: Array[int] = []
 ## Spectateur : le joueur dont on regarde la caméra après s'être fait attraper.
 var _spectated: PlayerScript = null
+## Avancement de la libération d'un coéquipier (de 0 à 1), décidé par l'hôte.
+var _rescue := 0.0
+var _rescue_noise_timer := 0.0
 
 
 func _ready() -> void:
@@ -128,6 +131,8 @@ func _process(delta: float) -> void:
 	if Net.is_host():
 		alarm.host_tick(delta, players.values())
 	music.intense = alarm.ringing
+	if Net.is_host():
+		_host_rescue(delta)
 	# Tic-tac pendant les 10 dernières secondes avant la police.
 	var seconds := int(ceil(alarm.police_left))
 	if alarm.ringing and seconds <= 10 and seconds != _last_tick and seconds > 0:
@@ -149,7 +154,8 @@ func _process(delta: float) -> void:
 		elif guards.any(func(g: GuardScript) -> bool: return g.is_chasing()):
 			alert = "UN GARDE T'A REPÉRÉ — FUIS !"
 	hud.set_alert(alert)
-	hud.set_hint(_alarm_hint())
+	var hint := _rescue_hint()
+	hud.set_hint(hint if hint != "" else _alarm_hint())
 
 
 ## Hôte : le chien a mordu un joueur. Le joueur mordu est ralenti (chez lui).
@@ -399,16 +405,74 @@ func _on_player_caught(p: Node3D) -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func _set_caught(id: int) -> void:
+func _set_caught(id: int, on := true) -> void:
 	var p: PlayerScript = players.get(id)
 	if p == null:
 		return
-	p.set_caught(true)
+	p.set_caught(on)
+	if not on:
+		# Libéré ! Il ressort par l'arrière du fourgon, et retrouve sa propre vue.
+		if p == player:
+			p.global_position = level.security_van_door + Vector3(-0.8, 0.0, 0.0)
+			p.camera.current = true
+			_spectated = null
+			hud.set_status("")
+			hud.flash("Libéré ! Tes coéquipiers ont forcé le fourgon.", Color(0.5, 1.0, 0.5))
+		else:
+			hud.flash("%s est libéré !" % Net.player_name(id), Color(0.5, 1.0, 0.5))
+		return
 	if p == player and not _free_players().is_empty():
-		hud.set_status("Un garde t'a attrapé ! Tu regardes tes coéquipiers (clic : changer).")
+		hud.set_status("Un garde t'a attrapé ! Tu es enfermé dans le fourgon de sécurité :\ntes coéquipiers peuvent te libérer (clic : changer de vue).")
 		_spectate_next()
 	elif _spectated == p:
 		_spectate_next() # Le coéquipier qu'on regardait vient de se faire prendre.
+
+
+## Hôte : un joueur libre qui maintient E derrière le fourgon libère un coéquipier attrapé.
+func _host_rescue(delta: float) -> void:
+	var prisoners := players.values().filter(func(p: PlayerScript) -> bool: return p.caught)
+	if prisoners.is_empty():
+		_rescue = 0.0
+		return
+	var working := false
+	for p in _free_players():
+		if p.interacting and _near_security_van(p):
+			working = true
+	if not working:
+		return
+	_rescue += delta / Tuning.RESCUE_TIME
+	_rescue_noise_timer -= delta
+	if _rescue_noise_timer <= 0.0:
+		_rescue_noise_timer = 1.0
+		NoiseBus.emit_noise(level.security_van_door, Tuning.RESCUE_NOISE)
+		Sfx.play_3d_all("impact/impactMetal_medium", level.security_van_door + Vector3.UP, -6.0, 0.3)
+	if _rescue >= 1.0:
+		_rescue = 0.0
+		var freed: PlayerScript = prisoners[0]
+		Sfx.play_3d_all("ui/confirmation", level.security_van_door + Vector3.UP, 0.0)
+		if Net.is_online():
+			_set_caught.rpc(freed.peer_id, false)
+		else:
+			_set_caught(freed.peer_id, false)
+
+
+func _near_security_van(p: Node3D) -> bool:
+	var flat := level.security_van_door - p.global_position
+	flat.y = 0.0
+	return flat.length() <= 2.0
+
+
+## Le message derrière le fourgon : qui on peut libérer, et où en est le cadenas.
+func _rescue_hint() -> String:
+	if player.caught or not _near_security_van(player):
+		return ""
+	var prisoners := players.values().filter(func(p: PlayerScript) -> bool: return p.caught)
+	if prisoners.is_empty():
+		return ""
+	var who := Net.player_name(prisoners[0].peer_id)
+	if _rescue > 0.0:
+		return "Tu forces le cadenas pour libérer %s : %d %%" % [who, int(_rescue * 100.0)]
+	return "Maintiens E pour libérer %s (ça fait du bruit)" % who
 
 
 ## Spectateur : passe à la caméra du coéquipier suivant encore libre.
@@ -490,7 +554,7 @@ func _build_snapshot() -> Array:
 		var p: PlayerScript = players[id]
 		var held_index: int = p.held.get("loot_index") if p.held else -1
 		player_states.append([id, p.net_state(), held_index, p.bag])
-	return [level.alarm.net_state(), loot, guard_states, player_states, dog.net_state()]
+	return [level.alarm.net_state(), loot, guard_states, player_states, dog.net_state(), _rescue]
 
 
 ## Invité : applique l'instantané reçu de l'hôte.
@@ -507,6 +571,7 @@ func _snapshot(data: Array) -> void:
 	for i in mini(guard_states.size(), guards.size()):
 		guards[i].net_apply(guard_states[i])
 	dog.net_apply(data[4])
+	_rescue = data[5]
 	for entry in data[3]:
 		var p: PlayerScript = players.get(entry[0])
 		if p == null:
