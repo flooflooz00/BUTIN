@@ -1216,6 +1216,103 @@ def watchBox(root, w, h, d):
     text("Marque", "BUTIN & FILS", h * 0.16, (0, 0, h + 0.002), dore, root, rotation=(0, 0, 0), extrude=0.002)
 
 
+def parrotCage(root, w, h, d):
+    """Une cage dorée et son perroquet multicolore (le perroquet bavard du notaire)."""
+    dore = m("Laiton", OR, roughness=0.35, metallic=0.8)
+    cylinder("Socle", w * 0.5, h * 0.06, (0, 0, h * 0.03), m("Bois_fonce", BOIS_FONCE), root, segments=16)
+    for i in range(12):
+        a = 2 * math.pi * i / 12
+        cylinder("Barreau", 0.008, h * 0.7, (math.cos(a) * w * 0.45, math.sin(a) * d * 0.45, h * 0.41), dore, root, segments=4)
+    lathe("Dome", [(w * 0.46, h * 0.76), (w * 0.38, h * 0.86), (w * 0.2, h * 0.93), (0.02, h * 0.95)], (0, 0, 0), dore, root, segments=16)
+    cylinder("Anneau", 0.03, 0.06, (0, 0, h * 0.97), dore, root, segments=8, rotation=(R(90), 0, 0))
+    cylinder("Perchoir", 0.012, w * 0.8, (0, 0, h * 0.35), m("Bois_clair", BOIS_CLAIR), root, segments=6, rotation=(0, R(90), 0))
+    # Le perroquet : corps rouge, ailes vertes et bleues, bec jaune, queue longue.
+    rouge = m("Plumes_rouges", ROUGE, roughness=0.8)
+    ball("Corps", w * 0.13, (0, 0, h * 0.46), rouge, root, scale=(0.9, 0.8, 1.3))
+    ball("Tete", w * 0.1, (0, -d * 0.04, h * 0.6), rouge, root)
+    for side in (-1, 1):
+        ball("Aile", w * 0.08, (side * w * 0.1, d * 0.02, h * 0.46), m("Plumes_vertes", VERT_FEUILLE), root, scale=(0.5, 1.0, 1.4))
+        ball("Oeil", 0.015, (side * w * 0.05, -d * 0.12, h * 0.62), m("Noir", NOIR), root)
+    box("Bec", (0.04, 0.06, 0.05), (0, -d * 0.15, h * 0.58), m("Bec", MOUTARDE), root, bevel=0.01, rotation=(R(-20), 0, 0))
+    box("Queue", (0.05, 0.03, h * 0.2), (0, d * 0.1, h * 0.33), m("Plumes_bleues", (0.15, 0.35, 0.85)), root, bevel=0.01, rotation=(R(25), 0, 0))
+
+
+def nitroBottle(root, w, h, d):
+    """La bouteille de nitroglycérine : un ballon de verre au liquide vert, étiquette DANGER."""
+    verre = m("Verre_nitro", (0.75, 0.9, 0.85), roughness=0.1, metallic=0.1)
+    liquide = m("Nitro", (0.35, 0.95, 0.25), emission=2.5)
+    lathe("Liquide", [(w * 0.05, h * 0.02), (w * 0.4, h * 0.1), (w * 0.44, h * 0.3), (w * 0.3, h * 0.45), (w * 0.05, h * 0.46)],
+          (0, 0, 0), liquide, root, segments=14)
+    lathe("Ballon", [(w * 0.1, 0.0), (w * 0.47, h * 0.12), (w * 0.5, h * 0.32), (w * 0.35, h * 0.5), (w * 0.14, h * 0.62),
+                     (w * 0.13, h * 0.85), (w * 0.16, h * 0.9)], (0, 0, 0), verre, root, segments=14)
+    cylinder("Bouchon", w * 0.14, h * 0.1, (0, 0, h * 0.95), m("Liege", (0.7, 0.5, 0.3)), root, segments=10)
+    box("Etiquette", (w * 0.5, 0.01, h * 0.16), (0, -d * 0.49, h * 0.3), m("Etiquette_jaune", JAUNE), root, bevel=0)
+    for i in range(4):
+        box("Rayure", (w * 0.05, 0.012, h * 0.16), (-w * 0.18 + i * w * 0.12, -d * 0.495, h * 0.3), m("Noir", NOIR), root, bevel=0,
+            rotation=(0, R(25), 0))
+    text("Mot", "NITRO", h * 0.07, (0, -d * 0.5, h * 0.42), m("Noir", NOIR), root, extrude=0.002)
+
+
+def aquarium(root, w, h, d):
+    """L'aquarium du yacht et son poisson rare (doré, à longues nageoires)."""
+    noir = m("Meuble_laque", NOIR, roughness=0.3)
+    verre = m("Verre_aquarium", (0.7, 0.9, 0.95), roughness=0.05, metallic=0.1)
+    eau = m("Eau_aquarium", (0.15, 0.55, 0.85), emission=0.8)
+    box("Meuble", (w, d, h * 0.35), (0, 0, h * 0.175), noir, root, bevel=0.03)
+    box("Eau", (w - 0.1, d - 0.1, h * 0.55), (0, 0, h * 0.35 + h * 0.29), eau, root, bevel=0.01)
+    for x in (-1, 1):
+        box("Montant", (0.04, d, h * 0.62), (x * (w / 2 - 0.02), 0, h * 0.35 + h * 0.31), verre, root, bevel=0.005)
+    box("Couvercle", (w, d, 0.05), (0, 0, h - 0.025), noir, root, bevel=0.01)
+    box("Lampe", (w * 0.8, d * 0.3, 0.02), (0, 0, h - 0.06), m("Lampe_aqua", (0.8, 0.95, 1.0), emission=3.0), root, bevel=0)
+    for i, x in enumerate((-0.3, 0.1, 0.35)):
+        ball("Rocher", 0.08 + i * 0.02, (x * w, d * 0.1, h * 0.38), m("Rocher", (0.45, 0.4, 0.35)), root, scale=(1.4, 1.0, 0.8))
+    for x in (-0.2, 0.25):
+        cylinder("Algue", 0.015, h * 0.25, (x * w, -d * 0.15, h * 0.48), m("Algue", VERT_FEUILLE), root, segments=5)
+    # Le poisson rare : doré, avec de grandes nageoires bleues.
+    ball("Poisson", 0.07, (0.05 * w, 0, h * 0.62), m("Poisson_or", OR, emission=0.6), root, scale=(1.6, 0.6, 1.0))
+    box("Nageoire", (0.08, 0.01, 0.1), (-0.05 * w - 0.06, 0, h * 0.62), m("Nageoire", (0.2, 0.5, 1.0)), root, bevel=0.005,
+        rotation=(0, R(20), 0))
+
+
+def champagne(root, w, h, d):
+    """Un magnum de champagne millésimé, coiffe dorée."""
+    verre = m("Verre_champagne", (0.06, 0.18, 0.1), roughness=0.15, metallic=0.2)
+    lathe("Bouteille", [(w * 0.45, 0.0), (w * 0.5, h * 0.05), (w * 0.5, h * 0.55), (w * 0.3, h * 0.72), (w * 0.17, h * 0.8),
+                        (w * 0.17, h * 0.97)], (0, 0, 0), verre, root, segments=12)
+    cylinder("Coiffe", w * 0.19, h * 0.18, (0, 0, h * 0.9), m("Or", OR, roughness=0.3, metallic=0.9), root, segments=10)
+    box("Etiquette", (w * 0.6, 0.01, h * 0.18), (0, -d * 0.5, h * 0.32), m("Etiquette_creme", CREME), root, bevel=0)
+
+
+def sunLounger(root, w, h, d):
+    """Un transat de pont, en teck et toile blanche."""
+    teck = m("Teck", BOIS_CLAIR)
+    toile = m("Toile_blanche", BLANC, roughness=0.9)
+    box("Chassis", (w, d * 0.75, h * 0.3), (0, d * 0.12, h * 0.15), teck, root, bevel=0.02)
+    box("Matelas", (w * 0.92, d * 0.72, 0.08), (0, d * 0.12, h * 0.34), toile, root, bevel=0.03)
+    box("Dossier", (w * 0.92, 0.08, d * 0.35), (0, -d * 0.3, h * 0.55), toile, root, bevel=0.03, rotation=(R(-35), 0, 0))
+
+
+def lifebuoy(root, w, h, d):
+    """Une bouée de sauvetage rouge et blanche."""
+    for i in range(8):
+        a = 2 * math.pi * i / 8
+        box("Segment", (w * 0.4, d, h * 0.16), (math.cos(a) * w * 0.38, 0, h / 2 + math.sin(a) * h * 0.38),
+            m("Bouee_" + str(i % 2), ROUGE if i % 2 == 0 else BLANC), root, bevel=0.03, rotation=(0, -a + R(90), 0))
+
+
+def helm(root, w, h, d):
+    """La barre du yacht : une roue en bois sur son pupitre."""
+    box("Pupitre", (w * 0.8, d * 0.6, h * 0.55), (0, 0, h * 0.275), m("Laque_blanche", BLANC, roughness=0.3), root, bevel=0.04)
+    bois = m("Bois_fonce", BOIS_FONCE)
+    for i in range(8):
+        a = 2 * math.pi * i / 8
+        cylinder("Rayon", 0.012, w * 0.42, (math.cos(a) * w * 0.21, -d * 0.4, h * 0.75 + math.sin(a) * w * 0.21), bois, root, segments=5,
+                 rotation=(0, -a + R(90), 0))
+        ball("Poignee", 0.025, (math.cos(a) * w * 0.47, -d * 0.4, h * 0.75 + math.sin(a) * w * 0.47), bois, root)
+    cylinder("Moyeu", 0.05, 0.06, (0, -d * 0.4, h * 0.75), m("Laiton", OR, roughness=0.35, metallic=0.8), root, segments=10,
+             rotation=(R(90), 0, 0))
+
+
 def electronicsBox(root, w, h, d):
     """Un carton de consoles de jeu."""
     cardboardBox(root, w, h, d)
@@ -1245,14 +1342,14 @@ PROPS = {
     "logoBag": (0.92, 1.1, 0.92), "containerRed": (2.44, 2.59, 6.06), "containerBlue": (2.44, 2.59, 6.06), "containerGreen": (2.44, 2.59, 6.06),
     "containerYellow": (2.44, 2.59, 6.06), "forklift": (1.2, 2.2, 2.4), "forkliftForks": (1.0, 1.0, 1.1), "palletRack": (2.7, 3.0, 1.1),
     "pallet": (1.2, 0.15, 1.0), "woodCrate": (1.0, 1.0, 1.0), "cardboardBox": (0.6, 0.45, 0.5), "bollard": (0.45, 0.6, 0.45),
-    "craneHook": (0.6, 0.9, 0.4), "bedDouble": (1.7, 1.1, 2.2), "nightstand": (0.5, 0.55, 0.42), "wardrobe": (1.6, 2.1, 0.62),
+    "craneHook": (0.6, 0.9, 0.4), "sunLounger": (0.75, 0.7, 1.9), "lifebuoy": (0.7, 0.7, 0.12), "helm": (0.8, 1.2, 0.5), "bedDouble": (1.7, 1.1, 2.2), "nightstand": (0.5, 0.55, 0.42), "wardrobe": (1.6, 2.1, 0.62),
     "dresser": (1.3, 0.9, 0.5), "armchair": (0.9, 0.95, 0.85), "poolTable": (2.3, 0.85, 1.3), "pedestal": (0.6, 1.0, 0.6),
 }
 LOOT = {
     "piano": (1.6, 1.1, 1.8), "safe": (0.8, 0.8, 0.8), "painting": (1.0, 0.8, 0.08), "vase": (0.4, 0.6, 0.4),
     "jewels": (0.25, 0.14, 0.18), "watch": (0.15, 0.08, 0.15), "console": (0.5, 0.15, 0.4),
     "television": (1.45, 0.95, 0.3), "laptop": (0.5, 0.3, 0.45), "cash": (0.16, 0.05, 0.08), "grandfatherClock": (0.55, 2.0, 0.4), "ring": (0.1, 0.08, 0.1),
-    "crown": (0.3, 0.25, 0.3), "phonePallet": (1.2, 1.3, 1.0), "boatMotor": (0.5, 1.3, 0.7), "wineCrate": (0.6, 0.35, 0.4), "watchBox": (0.5, 0.25, 0.35), "electronicsBox": (0.6, 0.45, 0.5), "goldMask": (0.3, 0.4, 0.2), "fossilEgg": (0.4, 0.5, 0.4),
+    "crown": (0.3, 0.25, 0.3), "phonePallet": (1.2, 1.3, 1.0), "boatMotor": (0.5, 1.3, 0.7), "wineCrate": (0.6, 0.35, 0.4), "watchBox": (0.5, 0.25, 0.35), "electronicsBox": (0.6, 0.45, 0.5), "parrotCage": (0.5, 0.8, 0.5), "aquarium": (1.6, 1.2, 0.6), "champagne": (0.14, 0.45, 0.14), "nitroBottle": (0.25, 0.45, 0.25), "goldMask": (0.3, 0.4, 0.2), "fossilEgg": (0.4, 0.5, 0.4),
     "necklace": (0.3, 0.08, 0.24), "statue": (0.5, 0.75, 0.6), "guitar": (0.42, 1.05, 0.14), "goldBar": (0.2, 0.06, 0.09),
 }
 

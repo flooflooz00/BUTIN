@@ -31,6 +31,7 @@ const LOOT_MATERIALS := {
 	"Vase Ming": "glass", "Télévision": "glass",
 	"Tableau": "wood", "Piano à queue": "wood",
 	"Collier de diamants": "metal", "Lingot d'or": "metal", "Statue en bronze": "metal", "Guitare de collection": "wood",
+	"Perroquet du notaire": "metal",
 	"Console de jeu": "plastic", "Ordinateur portable": "plastic",
 }
 
@@ -492,6 +493,8 @@ func _spawn_loot() -> void:
 		_loot("Lingot d'or", 1000, 1.0, Vector3(0.2, 0.06, 0.09), 0.0, Color(1.0, 0.76, 0.18), Vector3(7.6, FLOOR2 + 2.16, z), 90.0, "goldBar")
 	_loot("Statue en bronze", 2500, 35.0, Vector3(0.5, 0.75, 0.6), 0.3, Color(0.62, 0.4, 0.18), Vector3(-1.0, FLOOR2 + 1.4, 4.5), 180.0, "statue")
 	_loot("Guitare de collection", 1800, 4.0, Vector3(0.42, 1.05, 0.14), 1.3, Color(0.78, 0.16, 0.12), Vector3(-6.0, FLOOR2 + 0.55, -5.7), 0.0, "guitar")
+	# Le perroquet bavard du notaire, dans sa cage, au coin du salon.
+	_loot("Perroquet du notaire", 3500, 4.0, Vector3(0.5, 0.8, 0.5), 0.8, Color(0.85, 0.2, 0.15), Vector3(6.6, 0.47, 4.4), 0.0, "parrotCage", "perroquet")
 
 
 # --- Camionnette et zone d'extraction ---------------------------------------------

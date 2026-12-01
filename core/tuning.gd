@@ -75,6 +75,23 @@ const SUCTION_SPEED := 2.0
 ## Avec le brouilleur, une caméra met ce nombre de fois plus de temps à repérer le joueur.
 const JAMMER_FACTOR := 2.0
 
+# --- Objets spéciaux ---------------------------------------------------------------
+
+## Bruit d'un cri du perroquet qu'on transporte (posé tranquille : moitié moins).
+const PARROT_NOISE := 0.7
+## Vitesse de choc (m/s) au-delà de laquelle la bouteille de nitro explose.
+const NITRO_IMPACT := 2.8
+## Rayon de l'explosion (m) : gardes assommés, objets projetés.
+const NITRO_RADIUS := 5.0
+
+# --- Le yacht -----------------------------------------------------------------------
+
+## Roulis et tangage du yacht (degrés) : assez pour que le butin glisse sur le pont.
+const YACHT_ROLL := 5.0
+const YACHT_PITCH := 1.5
+## Adhérence du pont ciré et du butin à bord (bas : ça glisse).
+const YACHT_DECK_FRICTION := 0.06
+
 # --- Le port : chariot élévateur, grue, conteneur ---------------------------------
 
 ## Vitesse du chariot élévateur en marche avant (m/s) ; en arrière, 60 % de ça.

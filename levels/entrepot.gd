@@ -30,7 +30,7 @@ const COLOR_WATER := Color(0.04, 0.12, 0.22)
 const MATERIALS := {
 	"Palette de téléphones": "soft", "Moteur de bateau": "metal", "Caisse de grands crus": "glass",
 	"Carton de consoles": "plastic", "Coffre-fort": "metal", "Ordinateur portable": "plastic",
-	"Liasse de billets": "soft", "Montre de luxe": "metal", "Coffret de montres": "wood",
+	"Liasse de billets": "soft", "Montre de luxe": "metal", "Coffret de montres": "wood", "Bouteille de nitro": "glass",
 }
 
 var forklift: CharacterBody3D
@@ -294,6 +294,8 @@ func _build_loot() -> void:
 		if item.get("item_name") == "Coffret de montres":
 			offset = Vector3(0.0, floor_y + 0.13, 1.4)
 		watch_container.add_content(item, offset)
+	# La nitroglycérine, tout en haut d'un rayonnage : la faire tomber, c'est BOUM.
+	_loot("Bouteille de nitro", 4000, 2.5, Vector3(0.25, 0.45, 0.25), 3.0, Color(0.35, 0.95, 0.25), Vector3(-9.8, 2.88, -7.2), 0.0, "nitroBottle", "nitro")
 
 
 func _build_machines() -> void:

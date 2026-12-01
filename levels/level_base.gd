@@ -6,6 +6,7 @@ extends Node3D
 ## utilise, et elle se sert des outils de construction communs (blocs, meubles, butin…).
 
 const LootScript := preload("res://loot/loot_item.gd")
+const SpecialLootScript := preload("res://loot/special_loot.gd")
 const ZoneScript := preload("res://core/extraction_zone.gd")
 const Props := preload("res://levels/props.gd")
 const Tuning := preload("res://core/tuning.gd")
@@ -142,11 +143,14 @@ func _nature(model: String, x: float, z: float, yaw := 0.0, collision := Vector3
 
 
 func _loot(item_name: String, value: int, mass: float, size: Vector3, fragility: float, color: Color, pos: Vector3,
-		yaw_degrees := 0.0, model := "") -> void:
+		yaw_degrees := 0.0, model := "", special := "") -> void:
 	var visual: Node3D = null
 	if model != "":
 		visual = Props.fitted("butin_loot/" + model, size)
-	var item: LootScript = LootScript.new()
+	# special : "perroquet" ou "nitro" pour un objet spécial (voir loot/special_loot.gd).
+	var item: LootScript = SpecialLootScript.new() if special != "" else LootScript.new()
+	if special != "":
+		item.set("kind", special)
 	# Nom et numéro fixes : le réseau désigne les objets par leur nom ou leur numéro.
 	item.loot_index = loot_items().size()
 	item.name = "Butin_%d" % item.loot_index

@@ -232,6 +232,7 @@ func _on_alarm_started(reason: String) -> void:
 		"vitrine": "Une vitrine brisée a déclenché l'alarme !",
 		"camera": "Une caméra t'a repéré : l'alarme sonne !",
 		"laser": "Un laser a été coupé : l'alarme sonne !",
+		"nitro": "BOUM ! L'explosion a déclenché l'alarme !",
 	}.get(reason, "L'alarme sonne !")
 	var delay := int(level.alarm.police_delay)
 	var when := "%d minutes" % (delay / 60) if delay % 60 == 0 else "%d min %02d" % [delay / 60, delay % 60]
