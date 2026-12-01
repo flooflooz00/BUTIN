@@ -931,7 +931,8 @@ def necklace(root, w, h, d):
 
 def statue(root, w, h, d):
     """Une statue en bronze : un lion assis, style trapu."""
-    bronze = m("Bronze", (0.62, 0.40, 0.18), roughness=0.4, metallic=0.9)
+    # Peu métallique : sans reflets du ciel la nuit, un vrai métal paraîtrait noir.
+    bronze = m("Bronze", (0.72, 0.47, 0.22), roughness=0.45, metallic=0.35)
     box("Socle", (w, d, h * 0.12), (0, 0, h * 0.06), m("Marbre_noir", GRIS_FONCE, roughness=0.3), root, bevel=0.02)
     box("Corps", (w * 0.6, d * 0.8, h * 0.4), (0, d * 0.05, h * 0.12 + h * 0.2), bronze, root, bevel=0.06)
     box("Poitrail", (w * 0.55, d * 0.4, h * 0.45), (0, -d * 0.18, h * 0.12 + h * 0.3), bronze, root, bevel=0.06)
