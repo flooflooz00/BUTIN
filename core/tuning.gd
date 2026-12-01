@@ -67,3 +67,35 @@ const GUARD_KO_TIME := 12.0
 ## Quantité de mouvement (kg·m/s) d'un objet lancé qui casse une vitre.
 ## Une console (3 kg) ou un portable (2 kg) lancés suffisent, une montre non.
 const GLASS_BREAK_MOMENTUM := 12.0
+
+# --- Chien de garde ------------------------------------------------------------
+
+## Vitesse du chien qui se promène (m/s).
+const DOG_WALK_SPEED := 1.8
+## Vitesse du chien qui court après un joueur (m/s) : plus rapide qu'un joueur qui sprinte (6,5).
+const DOG_RUN_SPEED := 7.0
+## Distance de vue du chien (m) : moins loin qu'un garde…
+const DOG_VISION_RANGE := 9.0
+## …mais un champ de vision plus large (demi-angle, en degrés).
+const DOG_VISION_HALF_ANGLE := 70.0
+## À cette distance (m), il flaire un joueur même caché derrière un meuble.
+const DOG_SMELL_RANGE := 3.0
+## Secondes pour repérer un joueur visible.
+const DOG_DETECT_TIME := 0.8
+## Force de ses aboiements pour les gardes (0.8 : ils l'entendent à 11 m).
+const DOG_BARK_NOISE := 0.8
+## Secondes sans voir ni sentir le joueur avant d'abandonner.
+const DOG_LOSE_TIME := 4.0
+## Distance (m) à laquelle il mord le mollet du joueur.
+const DOG_BITE_DISTANCE := 1.0
+## Un joueur mordu avance à cette fraction de sa vitesse…
+const DOG_BITE_SLOW := 0.35
+## …pendant ce nombre de secondes.
+const DOG_BITE_TIME := 2.0
+## Après une morsure, il reste sur place à aboyer ce nombre de secondes (le joueur, une fois
+## remis, a le temps de prendre de l'avance).
+const DOG_BITE_PAUSE := 3.5
+## Un objet lancé près de lui l'occupe (il va le renifler) pendant ce nombre de secondes.
+const DOG_DISTRACT_TIME := 6.0
+## Distance (m) jusqu'à laquelle un objet lancé attire son attention.
+const DOG_DISTRACT_RANGE := 14.0

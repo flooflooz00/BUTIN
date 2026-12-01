@@ -13,6 +13,7 @@ const PlayerScript := preload("res://player/player.gd")
 const HudScript := preload("res://ui/hud.gd")
 const MenuScript := preload("res://ui/menu.gd")
 const GuardScript := preload("res://ai/guard.gd")
+const DogScript := preload("res://ai/dog.gd")
 const PostFxScript := preload("res://core/post_fx.gd")
 
 ## Nombre d'images physiques entre deux envois réseau (60 / 3 = 20 envois par seconde).
@@ -26,6 +27,8 @@ var players := {}
 var hud: HudScript
 var menu: MenuScript
 var guards: Array[GuardScript] = []
+## Le chien de garde.
+var dog: DogScript
 var finished := false
 var _last_tick := -1
 ## L'objet de butin que le joueur regarde (sa valeur s'affiche au-dessus).
@@ -55,6 +58,13 @@ func _ready() -> void:
 		add_child(guard)
 		guard.player_caught.connect(_on_player_caught)
 		guards.append(guard)
+
+	dog = DogScript.new()
+	dog.name = "Chien"
+	dog.setup(level.dog_roam_points, players.values())
+	dog.position = level.dog_roam_points[0]
+	add_child(dog)
+	dog.bit.connect(_on_dog_bite)
 
 	hud = HudScript.new()
 	add_child(hud)
@@ -124,10 +134,29 @@ func _process(delta: float) -> void:
 	if not player.caught:
 		if guards.any(func(g: GuardScript) -> bool: return g.is_raising_alarm()):
 			alert = "UN GARDE COURT DÉCLENCHER L'ALARME — ASSOMME-LE !"
+		elif dog.state == DogScript.State.BITE and dog.global_position.distance_to(player.global_position) < 2.5:
+			alert = "LE CHIEN TE MORD LE MOLLET !"
+		elif dog.state == DogScript.State.ALERT and dog.global_position.distance_to(player.global_position) < 15.0:
+			alert = "LE CHIEN T'A FLAIRÉ — SES ABOIEMENTS ATTIRENT LES GARDES !"
 		elif guards.any(func(g: GuardScript) -> bool: return g.is_chasing()):
 			alert = "UN GARDE T'A REPÉRÉ — FUIS !"
 	hud.set_alert(alert)
 	hud.set_hint(_alarm_hint())
+
+
+## Hôte : le chien a mordu un joueur. Le joueur mordu est ralenti (chez lui).
+func _on_dog_bite(p: Node3D) -> void:
+	if Net.is_online():
+		_player_bitten.rpc(p.get("peer_id"))
+	else:
+		_player_bitten(p.get("peer_id"))
+
+
+@rpc("authority", "call_local", "reliable")
+func _player_bitten(id: int) -> void:
+	var p: PlayerScript = players.get(id)
+	if p:
+		p.bitten_time = Tuning.DOG_BITE_TIME
 
 
 ## Valeur du contenu du sac d'un joueur.
@@ -453,7 +482,7 @@ func _build_snapshot() -> Array:
 		var p: PlayerScript = players[id]
 		var held_index: int = p.held.get("loot_index") if p.held else -1
 		player_states.append([id, p.net_state(), held_index, p.bag])
-	return [level.alarm.net_state(), loot, guard_states, player_states]
+	return [level.alarm.net_state(), loot, guard_states, player_states, dog.net_state()]
 
 
 ## Invité : applique l'instantané reçu de l'hôte.
@@ -469,6 +498,7 @@ func _snapshot(data: Array) -> void:
 	var guard_states: Array = data[2]
 	for i in mini(guard_states.size(), guards.size()):
 		guards[i].net_apply(guard_states[i])
+	dog.net_apply(data[4])
 	for entry in data[3]:
 		var p: PlayerScript = players.get(entry[0])
 		if p == null:
@@ -534,6 +564,7 @@ func _on_peer_left(id: int) -> void:
 	_ready_peers.erase(id)
 	for guard in guards:
 		guard.players.erase(p)
+	dog.players.erase(p)
 	if _spectated == p:
 		_spectated = null
 		_spectate_next()

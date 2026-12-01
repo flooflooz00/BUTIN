@@ -46,6 +46,13 @@ var extraction_zone: ZoneScript
 ## L'alarme : boîtier près de l'entrée, sirène sur la façade.
 var alarm: AlarmScript
 ## Routes de patrouille des gardes : une liste de points par garde, parcourue en aller-retour.
+## Les points du jardin entre lesquels le chien se promène : les côtés et l'arrière de la maison.
+## Il garde ainsi la baie vitrée (ouest) et la porte de derrière (est) ; le devant, par où
+## arrivent les braqueurs, reste l'approche discrète.
+var dog_roam_points: Array[Vector3] = [
+	Vector3(10.0, 0.1, -12.0), Vector3(13.0, 0.1, -3.0), Vector3(13.0, 0.1, 4.0), Vector3(-13.0, 0.1, 4.0),
+	Vector3(-13.0, 0.1, -3.0), Vector3(-10.0, 0.1, -12.0), Vector3(0.0, 0.1, -11.0),
+]
 var guard_routes: Array = [
 	# Garde de l'intérieur : salon, cuisine, puis le bureau du notaire.
 	[Vector3(5.0, 0.1, 4.0), Vector3(5.0, 0.1, -4.1), Vector3(-3.25, 0.1, 0.5), Vector3(-5.5, 0.1, -3.0)],

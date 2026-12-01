@@ -25,6 +25,7 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
 - Les objets perdent de la valeur quand ils se cognent, et peuvent casser
 - Zone d'extraction derrière la camionnette
 - Trois gardes IA : un au rez-de-chaussée, un à l'étage, un qui fait le tour du jardin
+- Un chien de garde sur les côtés et à l'arrière de la maison : il voit large, flaire de près (même caché), aboie (ça attire les gardes), court plus vite que toi et mord les mollets (tu es ralenti). Lance-lui un objet : il ira le renifler un moment
   - ils patrouillent, viennent voir quand ils entendent un bruit, et te poursuivent s'ils te voient
   - leur cône de vision est dessiné au sol (jaune : calme, orange : méfiant, rouge : poursuite)
   - un « ? » au-dessus de la tête = il a un doute ; « ! » = il t'a vu

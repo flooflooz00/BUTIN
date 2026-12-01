@@ -6,11 +6,11 @@ Tous les modèles 3D du jeu sont originaux, faits pour BUTIN dans le même style
 
 | Dossier | Contenu | Script |
 | --- | --- | --- |
-| `assets/butin_characters/` | Le braqueur et le garde | `braqueur.py`, `garde.py` |
+| `assets/butin_characters/` | Le braqueur, le garde et le chien | `braqueur.py`, `garde.py`, `chien.py` |
 | `assets/butin_props/` | Meubles, végétation, clôture, camionnette | `decor.py` |
 | `assets/butin_loot/` | Le butin (piano, coffre-fort, tableau, vase…) | `decor.py` |
 
-Le code, la villa (murs, toit, fenêtres), le filtre visuel (`core/style_butin.gdshader`) et les textes du jeu sont aussi originaux.
+Le code, la villa (murs, toit, fenêtres), le filtre visuel (`core/style_butin.gdshader`) et les textes du jeu sont aussi originaux, ainsi que la sirène de l'alarme et les aboiements du chien, calculés par le jeu lui-même (pas de fichier audio).
 
 ## Sons
 

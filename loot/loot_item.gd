@@ -37,6 +37,7 @@ var _has_net_transform := false
 ## visual : le modèle 3D de l'objet, déjà à la bonne taille. Sans modèle, on affiche une boîte de la couleur donnée.
 func setup(p_name: String, p_value: int, p_mass: float, size: Vector3, p_fragility: float, color: Color,
 		visual: Node3D = null) -> void:
+	add_to_group(&"butin") # Le chien repère ainsi les objets qu'on lui lance.
 	item_name = p_name
 	base_value = p_value
 	value = p_value

@@ -51,6 +51,8 @@ var crouching := false
 var caught := false
 ## Vrai tant que le joueur maintient la touche E (couper l'alarme…).
 var interacting := false
+## Secondes pendant lesquelles le joueur, mordu par le chien, avance au ralenti.
+var bitten_time := 0.0
 ## Identifiant réseau du joueur (1 = l'hôte, ou le joueur seul).
 var peer_id := 1
 var is_local := true
@@ -176,6 +178,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP_VELOCITY
 
 	var speed := WALK_SPEED
+	bitten_time = maxf(0.0, bitten_time - delta)
 	var step_loudness := 0.25 # Pour les gardes (0 = ils n'entendent rien).
 	var step_interval := 0.45 # Secondes entre deux pas.
 	var step_volume := -8.0 # Volume du bruit de pas pour le joueur (dB).
@@ -195,6 +198,8 @@ func _physics_process(delta: float) -> void:
 		var strength := Tuning.STRENGTH * maxi(carriers, 1)
 		speed = minf(speed, clampf(strength * 4.0 / held.mass, 0.8, WALK_SPEED))
 
+	if bitten_time > 0.0:
+		speed *= Tuning.DOG_BITE_SLOW # Le chien s'accroche au mollet !
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input.x, 0.0, input.y)).normalized()
 	velocity.x = direction.x * speed
