@@ -68,6 +68,22 @@ const GUARD_KO_TIME := 12.0
 ## Une console (3 kg) ou un portable (2 kg) lancés suffisent, une montre non.
 const GLASS_BREAK_MOMENTUM := 12.0
 
+# --- Le port : chariot élévateur, grue, conteneur ---------------------------------
+
+## Vitesse du chariot élévateur en marche avant (m/s) ; en arrière, 60 % de ça.
+const FORKLIFT_SPEED := 4.0
+## Vitesse de rotation du chariot (radians par seconde).
+const FORKLIFT_TURN := 1.6
+## Vitesse de montée et de descente des fourches (m/s).
+const FORKLIFT_LIFT_SPEED := 0.9
+## Vitesse du crochet de la grue, à l'horizontale et en hauteur (m/s).
+const CRANE_SPEED := 3.5
+const CRANE_LIFT_SPEED := 2.0
+## Bruit d'un engin qui roule ou d'une grue qui bouge, pour les gardes (de 0 à 1).
+const VEHICLE_NOISE := 0.35
+## Secondes pour couper le cadenas du conteneur à mains nues (deux fois moins avec la pince).
+const PADLOCK_TIME := 8.0
+
 # --- Sécurité du musée -----------------------------------------------------------
 
 ## Distance de vue d'une caméra (m) et demi-angle de son cône (degrés).

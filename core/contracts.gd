@@ -21,6 +21,11 @@ const LIST := [
 		"level": "res://levels/musee.gd", "objective": [8000, 15000], "quiet": 420.0, "police": 150.0,
 		"desc": "Caméras, lasers, quatre gardes. La statue de 300 kg se porte à quatre.",
 	},
+	{
+		"id": "entrepot", "name": "L'entrepôt du port", "stars": 4, "fee": 5000,
+		"level": "res://levels/entrepot.gd", "objective": [15000, 22000], "quiet": 540.0, "police": 150.0,
+		"desc": "Quatre gardes et un chien. Grue et chariot élévateur : le conteneur de montres est tout en haut de la pile.",
+	},
 ]
 
 const DEFAULT_ID := "villa"

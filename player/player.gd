@@ -51,6 +51,13 @@ var crouching := false
 var caught := false
 ## Vrai tant que le joueur maintient la touche E (couper l'alarme…).
 var interacting := false
+## Le véhicule que ce joueur conduit (chariot élévateur, grue), ou null.
+## C'est le véhicule qui le décide (l'hôte choisit le conducteur, voir levels/driver_seat.gd).
+var vehicle: Node3D = null
+## Commandes de conduite : x = gauche/droite, y = monter/descendre, z = avant (-1)/arrière (+1).
+var drive_input := Vector3.ZERO
+## Espace maintenue en conduisant (prendre ou lâcher une charge).
+var drive_action := false
 ## Secondes pendant lesquelles le joueur, mordu par le chien, avance au ralenti.
 var bitten_time := 0.0
 ## Identifiant réseau du joueur (1 = l'hôte, ou le joueur seul).
@@ -149,7 +156,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotate_y(-motion.relative.x * sensitivity)
 		camera.rotate_x(-motion.relative.y * sensitivity)
 		camera.rotation.x = clampf(camera.rotation.x, -1.4, 1.4)
-	if caught:
+	if caught or vehicle:
 		return
 	if event.is_action_pressed("grab"):
 		_try_grab()
@@ -173,6 +180,17 @@ func _physics_process(delta: float) -> void:
 	interacting = Input.is_action_pressed("interact") and not caught
 	if caught:
 		return
+	if vehicle and is_instance_valid(vehicle):
+		# Au volant : ZQSD conduit, Maj/Ctrl montent/descendent, Espace prend ou lâche.
+		var move := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		var lift := (1.0 if Input.is_action_pressed("sprint") else 0.0) - (1.0 if Input.is_action_pressed("crouch") else 0.0)
+		drive_input = Vector3(move.x, lift, move.y)
+		drive_action = Input.is_action_pressed("jump")
+		velocity = Vector3.ZERO
+		global_position = vehicle.call("seat_position")
+		return
+	drive_input = Vector3.ZERO
+	drive_action = false
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	elif Input.is_action_just_pressed("jump"):
@@ -315,7 +333,7 @@ func set_caught(on: bool) -> void:
 
 ## L'état du joueur local, envoyé aux autres : position, direction, regard, baissé.
 func net_state() -> Array:
-	return [global_position, rotation.y, camera.rotation.x, crouching, interacting]
+	return [global_position, rotation.y, camera.rotation.x, crouching, interacting, drive_input, drive_action]
 
 
 ## Pantin : nouvel état reçu par le réseau.
@@ -325,6 +343,9 @@ func net_apply(state: Array) -> void:
 	camera.rotation.x = state[2]
 	crouching = state[3]
 	interacting = state[4] if state.size() > 4 else false
+	if state.size() > 6:
+		drive_input = state[5]
+		drive_action = state[6]
 	if not _has_net_state:
 		global_position = _net_position
 		rotation.y = _net_yaw

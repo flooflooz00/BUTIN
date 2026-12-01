@@ -479,6 +479,29 @@ def eqDolly(root, w, h, d):
     box("Poignee", (w * 0.8, 0.04, 0.04), (0, d * 0.25, h - 0.02), metal, root, bevel=0.01)
 
 
+def eqJammer(root, w, h, d):
+    """Le brouilleur de caméras : un boîtier noir, trois antennes, des voyants."""
+    noir = m("Boitier_noir", GRIS_FONCE, roughness=0.5)
+    box("Boitier", (w, d, h * 0.45), (0, 0, h * 0.225), noir, root, bevel=0.02)
+    for i, x in enumerate((-0.3, 0.0, 0.3)):
+        cylinder("Antenne", 0.012, h * 0.55, (x * w, d * 0.2, h * 0.45 + h * 0.27), m("Noir", NOIR), root, segments=6,
+                 rotation=(0, R((i - 1) * 12), 0))
+        ball("Bout", 0.022, (x * w + (i - 1) * 0.05, d * 0.2, h * 0.99), m("Noir", NOIR), root)
+    for i, color in enumerate((ROUGE, MOUTARDE, VERT_CLAIR)):
+        box("Voyant", (0.03, 0.01, 0.03), (-w * 0.3 + i * 0.06, -d / 2 - 0.004, h * 0.3), m("Voyant_" + str(i), color, emission=3.0), root, bevel=0)
+    box("Ecran", (w * 0.35, 0.01, h * 0.15), (w * 0.2, -d / 2 - 0.004, h * 0.26), m("Ecran_vert", (0.2, 0.8, 0.4), emission=1.5), root, bevel=0)
+
+
+def eqSuction(root, w, h, d):
+    """Les ventouses de vitrier : deux coupelles reliées par une poignée."""
+    gris = m("Ventouse", (0.25, 0.25, 0.28), roughness=0.4)
+    jaune = m("Poignee_jaune", JAUNE, roughness=0.5)
+    for x in (-1, 1):
+        cylinder("Coupelle", w * 0.22, h * 0.25, (x * w * 0.27, 0, h * 0.125), gris, root, segments=14, radius_top=w * 0.12)
+        cylinder("Pied", 0.025, h * 0.45, (x * w * 0.27, 0, h * 0.45), jaune, root, segments=6)
+    box("Poignee", (w * 0.7, 0.06, 0.05), (0, 0, h * 0.72), jaune, root, bevel=0.02)
+
+
 def eqKeys(root, w, h, d):
     """Équipement : les clés de la grande camionnette, avec un gros porte-clés « XL »."""
     box("Porte_cle", (w * 0.6, d * 0.3, h * 0.6), (0, 0, h * 0.4), m("Porte_cle", JAUNE), root, bevel=0.02)
@@ -1003,6 +1026,203 @@ def logoBag(root, w, h, d):
 
 
 # =====================================================================================
+#  L'entrepôt du port
+# =====================================================================================
+
+def _container(root, w, h, d, color):
+    """Un conteneur maritime : tôle ondulée, portes à l'arrière (+Y), coins renforcés."""
+    tole = m("Tole_" + str(color), color, roughness=0.6)
+    sombre = m("Tole_sombre_" + str(color), tuple(c * 0.6 for c in color), roughness=0.6)
+    noir = m("Noir", NOIR)
+    box("Caisse", (w, d, h), (0, 0, h / 2), tole, root, bevel=0.03)
+    # Les ondulations des grands côtés et du toit.
+    ribs = int(d / 0.32)
+    for i in range(ribs):
+        y = -d / 2 + 0.25 + i * (d - 0.5) / max(ribs - 1, 1)
+        for side in (-1, 1):
+            box("Onde", (0.04, 0.12, h - 0.25), (side * (w / 2 + 0.01), y, h / 2), sombre, root, bevel=0.01)
+        box("Onde_toit", (w - 0.2, 0.12, 0.03), (0, y, h + 0.005), sombre, root, bevel=0.01)
+    # Les portes : deux battants, quatre barres de fermeture.
+    box("Portes", (w - 0.12, 0.04, h - 0.2), (0, d / 2 + 0.01, h / 2), sombre, root, bevel=0.01)
+    box("Joint", (0.03, 0.05, h - 0.2), (0, d / 2 + 0.02, h / 2), noir, root, bevel=0)
+    for x in (-0.75, -0.3, 0.3, 0.75):
+        cylinder("Barre", 0.025, h - 0.3, (x * w / 2, d / 2 + 0.06, h / 2), m("Inox", INOX, roughness=0.3, metallic=1.0), root, segments=6)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            for z in (0.08, h - 0.08):
+                box("Coin", (0.18, 0.18, 0.16), (x * (w / 2 - 0.06), y * (d / 2 - 0.06), z), noir, root, bevel=0.02)
+
+
+def containerRed(root, w, h, d):
+    _container(root, w, h, d, ROUGE)
+
+
+def containerBlue(root, w, h, d):
+    _container(root, w, h, d, BLEU_CANARD)
+
+
+def containerGreen(root, w, h, d):
+    _container(root, w, h, d, VERT_SAPIN)
+
+
+def containerYellow(root, w, h, d):
+    _container(root, w, h, d, MOUTARDE)
+
+
+def forklift(root, w, h, d):
+    """Le chariot élévateur, sans ses fourches (elles montent et descendent dans le jeu)."""
+    orange = m("Orange_chariot", (0.95, 0.42, 0.05), roughness=0.5)
+    noir = m("Noir", NOIR)
+    gris = m("Gris_fonce", GRIS_FONCE, roughness=0.5)
+    wheel = 0.3
+    box("Chassis", (w, d * 0.7, 0.55), (0, d * 0.1, wheel + 0.2), orange, root, bevel=0.06)
+    box("Contrepoids", (w, d * 0.22, 0.75), (0, d * 0.4, wheel + 0.35), gris, root, bevel=0.1)
+    box("Siege", (w * 0.45, 0.45, 0.12), (0, d * 0.15, wheel + 0.55), noir, root, bevel=0.04)
+    box("Dossier", (w * 0.45, 0.1, 0.5), (0, d * 0.32, wheel + 0.8), noir, root, bevel=0.04)
+    cylinder("Volant", 0.17, 0.04, (0, -d * 0.08, wheel + 0.95), noir, root, segments=12, rotation=(R(-40), 0, 0))
+    box("Colonne", (0.06, 0.06, 0.5), (0, -d * 0.1, wheel + 0.65), noir, root, bevel=0.01)
+    # Le toit de protection sur quatre montants.
+    for x in (-1, 1):
+        for y in (-d * 0.12, d * 0.3):
+            box("Montant", (0.07, 0.07, h - wheel - 0.45), (x * (w / 2 - 0.08), y, wheel + 0.45 + (h - wheel - 0.45) / 2), noir, root, bevel=0.01)
+    box("Toit", (w, d * 0.48, 0.06), (0, d * 0.09, h - 0.03), noir, root, bevel=0.01)
+    # Le mât à l'avant (-Y), sur lequel glissent les fourches.
+    for x in (-1, 1):
+        box("Mat", (0.1, 0.12, h - 0.1), (x * w * 0.28, -d * 0.3, (h - 0.1) / 2 + 0.05), gris, root, bevel=0.01)
+    box("Traverse", (w * 0.66, 0.1, 0.1), (0, -d * 0.3, h - 0.1), gris, root, bevel=0.01)
+    for x in (-1, 1):
+        for y in (-d * 0.22, d * 0.32):
+            cylinder("Roue", wheel, 0.26, (x * (w / 2 - 0.1), y, wheel), noir, root, segments=12, rotation=(0, R(90), 0))
+    box("Gyrophare_socle", (0.12, 0.12, 0.05), (0, d * 0.25, h + 0.02), noir, root, bevel=0.01)
+    ball("Gyrophare", 0.08, (0, d * 0.25, h + 0.09), m("Gyrophare", MOUTARDE, emission=2.0), root)
+
+
+def forkliftForks(root, w, h, d):
+    """Les fourches du chariot : un tablier et deux bras, pointés vers l'avant (-Y)."""
+    gris = m("Gris_fonce", GRIS_FONCE, roughness=0.5)
+    box("Tablier", (w, 0.06, h), (0, d / 2 - 0.03, h / 2), gris, root, bevel=0.01)
+    for x in (-1, 1):
+        box("Fourche", (0.12, d, 0.05), (x * w * 0.3, 0, 0.025), gris, root, bevel=0.01)
+
+
+def palletRack(root, w, h, d):
+    """Un rayonnage d'entrepôt : montants bleus, lisses orange, plateaux en bois."""
+    bleu = m("Bleu_rayon", (0.1, 0.3, 0.7), roughness=0.5)
+    orange = m("Orange_lisse", (0.95, 0.45, 0.05), roughness=0.5)
+    bois = m("Bois_clair", BOIS_CLAIR)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            box("Montant", (0.08, 0.08, h), (x * (w / 2 - 0.04), y * (d / 2 - 0.04), h / 2), bleu, root, bevel=0.01)
+    for z in (0.15, h * 0.45, h * 0.85):
+        for y in (-1, 1):
+            box("Lisse", (w, 0.06, 0.1), (0, y * (d / 2 - 0.04), z), orange, root, bevel=0.01)
+        box("Plateau", (w - 0.1, d - 0.1, 0.03), (0, 0, z + 0.06), bois, root, bevel=0.005)
+
+
+def pallet(root, w, h, d):
+    bois = m("Bois_palette", (0.72, 0.55, 0.35))
+    for x in (-1, 0, 1):
+        box("Bloc", (0.12, d, h * 0.5), (x * (w / 2 - 0.06), 0, h * 0.25), bois, root, bevel=0.01)
+    for i in range(5):
+        box("Planche", (w, 0.14, h * 0.25), (0, -d / 2 + 0.07 + i * (d - 0.14) / 4, h * 0.875), bois, root, bevel=0.01)
+
+
+def woodCrate(root, w, h, d):
+    bois = m("Bois_caisse", (0.7, 0.5, 0.28))
+    fonce = m("Bois_fonce", BOIS_FONCE)
+    box("Caisse", (w, d, h), (0, 0, h / 2), bois, root, bevel=0.03)
+    for side in (-1, 1):
+        box("Traverse", (w + 0.02, 0.06, 0.1), (0, side * (d / 2 + 0.0), h * 0.5), fonce, root, bevel=0.01)
+        box("Diagonale", (w * 1.25, 0.04, 0.09), (0, side * (d / 2 + 0.01), h * 0.5), fonce, root, bevel=0.01, rotation=(0, R(40), 0))
+    text("Marque", "FRAGILE", min(w, h) * 0.16, (0, -d / 2 - 0.03, h * 0.78), m("Rouge", ROUGE), root, extrude=0.004)
+
+
+def cardboardBox(root, w, h, d):
+    carton = m("Carton", (0.72, 0.55, 0.35), roughness=0.95)
+    box("Carton", (w, d, h), (0, 0, h / 2), carton, root, bevel=0.01)
+    box("Scotch", (0.08, d + 0.01, 0.01), (0, 0, h + 0.002), m("Scotch", (0.85, 0.7, 0.45)), root, bevel=0)
+    box("Fleches", (w * 0.2, 0.01, h * 0.25), (w * 0.3, -d / 2 - 0.003, h * 0.7), m("Encre", NOIR), root, bevel=0)
+
+
+def bollard(root, w, h, d):
+    """Une bitte d'amarrage du quai (en fonte noire)."""
+    noir = m("Fonte", GRIS_FONCE, roughness=0.5, metallic=0.4)
+    cylinder("Pied", w * 0.35, h * 0.8, (0, 0, h * 0.4), noir, root, segments=12)
+    cylinder("Tete", w * 0.5, h * 0.2, (0, 0, h * 0.9), noir, root, segments=12)
+
+
+def craneHook(root, w, h, d):
+    """Le crochet de la grue, jaune et noir."""
+    jaune = m("Jaune_grue", JAUNE, roughness=0.5)
+    noir = m("Noir", NOIR)
+    box("Moufle", (w, d, h * 0.45), (0, 0, h * 0.75), jaune, root, bevel=0.04)
+    for i in range(3):
+        box("Rayure", (w + 0.01, d + 0.01, h * 0.05), (0, 0, h * 0.6 + i * h * 0.1), noir, root, bevel=0)
+    cylinder("Axe", w * 0.08, h * 0.3, (0, 0, h * 0.4), noir, root, segments=8)
+    lathe("Crochet", [(w * 0.05, 0.0), (w * 0.2, h * 0.05), (w * 0.22, h * 0.18), (w * 0.08, h * 0.26)], (0, 0, 0), noir, root, segments=10)
+
+
+def phonePallet(root, w, h, d):
+    """Une palette de cartons de téléphones, cerclée de sangles."""
+    pallet(root, w, 0.15, d)
+    carton = m("Carton", (0.72, 0.55, 0.35), roughness=0.95)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            for z in range(3):
+                box("Carton", (w / 2 - 0.02, d / 2 - 0.02, (h - 0.15) / 3 - 0.02),
+                    (x * w / 4, y * d / 4, 0.15 + (h - 0.15) / 6 + z * (h - 0.15) / 3), carton, root, bevel=0.01)
+    for side in (-1, 1):
+        box("Logo", (0.3, 0.01, 0.2), (side * w / 4, -d / 2 - 0.01, 0.15 + (h - 0.15) * 0.5), m("Logo_tel", (0.15, 0.4, 0.9), emission=0.5), root, bevel=0)
+    for x in (-0.3, 0.3):
+        box("Sangle", (0.04, d + 0.02, 0.02), (x * w, 0, h + 0.005), m("Sangle", NOIR), root, bevel=0)
+        box("Sangle_avant", (0.04, 0.02, h - 0.15), (x * w, -d / 2 - 0.005, 0.15 + (h - 0.15) / 2), m("Sangle", NOIR), root, bevel=0)
+
+
+def boatMotor(root, w, h, d):
+    """Un moteur de bateau hors-bord, tout neuf."""
+    blanc = m("Capot_blanc", BLANC, roughness=0.3)
+    noir = m("Noir", NOIR)
+    box("Capot", (w, d, h * 0.3), (0, 0, h * 0.82), blanc, root, bevel=0.1)
+    box("Bande", (w + 0.01, d * 0.7, 0.05), (0, 0, h * 0.75), m("Bande_rouge", ROUGE), root, bevel=0.01)
+    box("Embase", (w * 0.6, d * 0.6, h * 0.12), (0, 0, h * 0.62), noir, root, bevel=0.04)
+    box("Arbre", (w * 0.3, d * 0.35, h * 0.5), (0, 0, h * 0.32), noir, root, bevel=0.03)
+    box("Aileron", (0.03, d * 0.6, h * 0.08), (0, d * 0.05, h * 0.1), noir, root, bevel=0.01)
+    for a in range(3):
+        box("Pale", (0.05, 0.22, 0.08), (0, d * 0.35, h * 0.12), m("Inox", INOX, roughness=0.3, metallic=1.0), root, bevel=0.01,
+            rotation=(R(a * 120), 0, 0))
+    box("Barre", (0.05, d * 0.7, 0.05), (0, -d * 0.6, h * 0.7), noir, root, bevel=0.01)
+
+
+def wineCrate(root, w, h, d):
+    """Une caisse de grands crus : six bouteilles dans du bois clair."""
+    bois = m("Bois_clair", BOIS_CLAIR)
+    verre = m("Verre_vin", (0.08, 0.22, 0.1), roughness=0.15, metallic=0.2)
+    box("Fond", (w, d, h * 0.6), (0, 0, h * 0.3), bois, root, bevel=0.02)
+    for x in (-1, 0, 1):
+        for y in (-1, 1):
+            cylinder("Goulot", 0.035, h * 0.45, (x * w * 0.3, y * d * 0.22, h * 0.72), verre, root, segments=8)
+            cylinder("Capsule", 0.038, 0.05, (x * w * 0.3, y * d * 0.22, h * 0.96), m("Capsule", BORDEAUX), root, segments=8)
+    text("Cru", "GRAND CRU", h * 0.15, (0, -d / 2 - 0.01, h * 0.3), m("Encre", NOIR), root, extrude=0.003)
+
+
+def watchBox(root, w, h, d):
+    """Le coffret de montres de luxe : cuir noir, filets dorés, fermoir."""
+    cuir = m("Cuir_noir", NOIR, roughness=0.4)
+    dore = m("Or", OR, roughness=0.3, metallic=0.9)
+    box("Coffret", (w, d, h * 0.65), (0, 0, h * 0.325), cuir, root, bevel=0.03)
+    box("Couvercle", (w + 0.01, d + 0.01, h * 0.35), (0, 0, h * 0.82), cuir, root, bevel=0.05)
+    box("Filet", (w + 0.02, d + 0.02, 0.015), (0, 0, h * 0.65), dore, root, bevel=0)
+    box("Fermoir", (0.08, 0.02, 0.07), (0, -d / 2 - 0.01, h * 0.65), dore, root, bevel=0.01)
+    text("Marque", "BUTIN & FILS", h * 0.16, (0, 0, h + 0.002), dore, root, rotation=(0, 0, 0), extrude=0.002)
+
+
+def electronicsBox(root, w, h, d):
+    """Un carton de consoles de jeu."""
+    cardboardBox(root, w, h, d)
+    box("Image", (w * 0.5, 0.01, h * 0.45), (-w * 0.1, -d / 2 - 0.004, h * 0.5), m("Image_console", (0.85, 0.15, 0.2), emission=0.3), root, bevel=0)
+
+
+# =====================================================================================
 
 # Tailles (largeur, hauteur, profondeur), en mètres, comme mesurées dans Godot.
 PROPS = {
@@ -1018,18 +1238,21 @@ PROPS = {
     "tableCoffee": (1.45, 0.51, 0.88), "tree_default": (3.96, 8.97, 3.43), "tree_detailed": (4.45, 7.0, 4.0),
     "tree_fat": (3.96, 6.04, 3.43), "tree_oak": (3.36, 6.44, 3.88), "van": (2.1, 1.89, 3.85),
     "contractBoard": (1.6, 1.1, 0.06), "workbench": (2.0, 0.92, 0.7), "shelf": (1.8, 1.9, 0.45), "trophy": (0.3, 0.42, 0.3),
-    "eqShoes": (0.4, 0.14, 0.32), "eqCutters": (0.3, 0.08, 0.7), "eqStraps": (0.3, 0.16, 0.3), "eqDolly": (0.5, 1.1, 0.45), "eqKeys": (0.16, 0.16, 0.06),
+    "eqShoes": (0.4, 0.14, 0.32), "eqCutters": (0.3, 0.08, 0.7), "eqStraps": (0.3, 0.16, 0.3), "eqDolly": (0.5, 1.1, 0.45), "eqKeys": (0.16, 0.16, 0.06), "eqJammer": (0.3, 0.3, 0.2), "eqSuction": (0.4, 0.2, 0.2),
     "displayCase": (1.4, 0.95, 0.7), "counter": (2.4, 1.0, 0.7), "cashRegister": (0.45, 0.4, 0.4),
     "securityCamera": (0.3, 0.3, 0.5), "securityConsole": (1.6, 1.4, 0.7), "museumBench": (1.8, 0.45, 0.5), "ropePost": (0.3, 0.95, 0.3),
     "securityVan": (2.1, 1.89, 3.85), "alarmPanel": (0.32, 0.42, 0.08), "sirenBox": (0.45, 0.45, 0.22), "policeCar": (1.9, 1.55, 4.3),
-    "logoBag": (0.92, 1.1, 0.92), "bedDouble": (1.7, 1.1, 2.2), "nightstand": (0.5, 0.55, 0.42), "wardrobe": (1.6, 2.1, 0.62),
+    "logoBag": (0.92, 1.1, 0.92), "containerRed": (2.44, 2.59, 6.06), "containerBlue": (2.44, 2.59, 6.06), "containerGreen": (2.44, 2.59, 6.06),
+    "containerYellow": (2.44, 2.59, 6.06), "forklift": (1.2, 2.2, 2.4), "forkliftForks": (1.0, 1.0, 1.1), "palletRack": (2.7, 3.0, 1.1),
+    "pallet": (1.2, 0.15, 1.0), "woodCrate": (1.0, 1.0, 1.0), "cardboardBox": (0.6, 0.45, 0.5), "bollard": (0.45, 0.6, 0.45),
+    "craneHook": (0.6, 0.9, 0.4), "bedDouble": (1.7, 1.1, 2.2), "nightstand": (0.5, 0.55, 0.42), "wardrobe": (1.6, 2.1, 0.62),
     "dresser": (1.3, 0.9, 0.5), "armchair": (0.9, 0.95, 0.85), "poolTable": (2.3, 0.85, 1.3), "pedestal": (0.6, 1.0, 0.6),
 }
 LOOT = {
     "piano": (1.6, 1.1, 1.8), "safe": (0.8, 0.8, 0.8), "painting": (1.0, 0.8, 0.08), "vase": (0.4, 0.6, 0.4),
     "jewels": (0.25, 0.14, 0.18), "watch": (0.15, 0.08, 0.15), "console": (0.5, 0.15, 0.4),
     "television": (1.45, 0.95, 0.3), "laptop": (0.5, 0.3, 0.45), "cash": (0.16, 0.05, 0.08), "grandfatherClock": (0.55, 2.0, 0.4), "ring": (0.1, 0.08, 0.1),
-    "crown": (0.3, 0.25, 0.3), "goldMask": (0.3, 0.4, 0.2), "fossilEgg": (0.4, 0.5, 0.4),
+    "crown": (0.3, 0.25, 0.3), "phonePallet": (1.2, 1.3, 1.0), "boatMotor": (0.5, 1.3, 0.7), "wineCrate": (0.6, 0.35, 0.4), "watchBox": (0.5, 0.25, 0.35), "electronicsBox": (0.6, 0.45, 0.5), "goldMask": (0.3, 0.4, 0.2), "fossilEgg": (0.4, 0.5, 0.4),
     "necklace": (0.3, 0.08, 0.24), "statue": (0.5, 0.75, 0.6), "guitar": (0.42, 1.05, 0.14), "goldBar": (0.2, 0.06, 0.09),
 }
 

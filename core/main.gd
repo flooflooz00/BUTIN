@@ -650,7 +650,7 @@ func _build_snapshot() -> Array:
 		var p: PlayerScript = players[id]
 		var held_index: int = p.held.get("loot_index") if p.held else -1
 		player_states.append([id, p.net_state(), held_index, p.bag])
-	var forcables := get_tree().get_nodes_in_group(&"forcable").map(func(n: Node) -> float: return n.call("net_state"))
+	var forcables := get_tree().get_nodes_in_group(&"forcable").map(func(n: Node) -> Variant: return n.call("net_state"))
 	return [level.alarm.net_state(), loot, guard_states, player_states, dog.net_state() if dog else [], _rescue, departure_left, forcables, elapsed]
 
 
