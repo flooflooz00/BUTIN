@@ -293,6 +293,86 @@ def coatRackStanding(root, w, h, d):
     cylinder("Bord", 0.15, 0.015, (0.0, 0.0, h - 0.07), m("Noir", NOIR), root, segments=10)
 
 
+def bedDouble(root, w, h, d):
+    """Le grand lit du notaire, tête de lit contre le mur (+Y)."""
+    bois = m("Bois_fonce", BOIS_FONCE)
+    box("Cadre", (w, d, 0.3), (0, 0, 0.25), bois, root, bevel=0.03)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            box("Pied", (0.08, 0.08, 0.12), (x * (w / 2 - 0.08), y * (d / 2 - 0.08), 0.06), bois, root, bevel=0.01)
+    box("Matelas", (w - 0.08, d - 0.12, 0.2), (0, -0.04, 0.5), m("Drap", CREME), root, bevel=0.06)
+    box("Couette", (w - 0.04, d * 0.62, 0.12), (0, -d * 0.2, 0.62), m("Couette", BORDEAUX), root, bevel=0.05)
+    box("Repli", (w - 0.02, 0.18, 0.13), (0, d * 0.1, 0.63), m("Drap", CREME), root, bevel=0.05)
+    for side in (-1, 1):
+        box("Oreiller", (w * 0.38, 0.32, 0.12), (side * w * 0.22, d / 2 - 0.3, 0.66), m("Oreiller", BLANC), root, bevel=0.05)
+    box("Tete_de_lit", (w + 0.06, 0.1, h), (0, d / 2 - 0.05, h / 2), bois, root, bevel=0.03)
+    box("Capitonnage", (w * 0.85, 0.04, h * 0.45), (0, d / 2 - 0.11, h * 0.7), m("Velours_lit", BLEU_CANARD, roughness=0.9), root, bevel=0.02)
+
+
+def nightstand(root, w, h, d):
+    bois = m("Bois_clair", BOIS_CLAIR)
+    box("Meuble", (w, d, h - 0.08), (0, 0, 0.08 + (h - 0.08) / 2), bois, root)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            box("Pied", (0.04, 0.04, 0.08), (x * (w / 2 - 0.05), y * (d / 2 - 0.05), 0.04), m("Bois_fonce", BOIS_FONCE), root, bevel=0.005)
+    box("Tiroir", (w * 0.85, 0.02, h * 0.3), (0, -d / 2 - 0.005, h * 0.65), m("Bois_fonce", BOIS_FONCE), root, bevel=0.01)
+    ball("Bouton", 0.02, (0, -d / 2 - 0.03, h * 0.65), m("Or", OR, roughness=0.3, metallic=1.0), root)
+
+
+def wardrobe(root, w, h, d):
+    bois = m("Bois_fonce", BOIS_FONCE)
+    box("Armoire", (w, d, h - 0.05), (0, 0, (h - 0.05) / 2), bois, root, bevel=0.02)
+    box("Corniche", (w + 0.06, d + 0.04, 0.06), (0, 0, h - 0.03), bois, root, bevel=0.015)
+    for side in (-1, 1):
+        box("Porte", (w / 2 - 0.06, 0.03, h - 0.3), (side * w / 4, -d / 2 - 0.005, h / 2), m("Bois_clair", BOIS_CLAIR), root, bevel=0.015)
+        box("Miroir", (w / 2 - 0.2, 0.01, h * 0.5), (side * w / 4, -d / 2 - 0.02, h * 0.55), m("Miroir", BLEU_CIEL, roughness=0.05, metallic=0.6), root, bevel=0)
+        box("Poignee", (0.03, 0.03, 0.18), (side * 0.06, -d / 2 - 0.035, h * 0.5), m("Or", OR, roughness=0.3, metallic=1.0), root, bevel=0.008)
+
+
+def dresser(root, w, h, d):
+    bois = m("Bois_clair", BOIS_CLAIR)
+    box("Commode", (w, d, h - 0.1), (0, 0, 0.1 + (h - 0.1) / 2), bois, root, bevel=0.02)
+    box("Dessus", (w + 0.04, d + 0.03, 0.04), (0, 0, h - 0.02), m("Bois_fonce", BOIS_FONCE), root, bevel=0.012)
+    for x in (-1, 1):
+        box("Pied", (0.06, d - 0.06, 0.1), (x * (w / 2 - 0.06), 0, 0.05), m("Bois_fonce", BOIS_FONCE), root, bevel=0.01)
+    for i in range(3):
+        z = 0.2 + i * (h - 0.3) / 3
+        box("Tiroir", (w - 0.1, 0.02, (h - 0.3) / 3 - 0.04), (0, -d / 2 - 0.005, z + (h - 0.3) / 6), m("Bois_fonce", BOIS_FONCE), root, bevel=0.01)
+        for side in (-1, 1):
+            ball("Bouton", 0.02, (side * w * 0.25, -d / 2 - 0.03, z + (h - 0.3) / 6), m("Or", OR, roughness=0.3, metallic=1.0), root)
+
+
+def armchair(root, w, h, d):
+    cuir = m("Cuir_fauteuil", (0.55, 0.28, 0.12), roughness=0.55)
+    box("Assise", (w, d, 0.42), (0, 0, 0.21 + 0.05), cuir, root, bevel=0.08)
+    box("Dossier", (w, 0.22, h), (0, d / 2 - 0.11, h / 2), cuir, root, bevel=0.1)
+    for side in (-1, 1):
+        box("Accoudoir", (0.18, d, 0.66), (side * (w / 2 - 0.09), 0, 0.33), cuir, root, bevel=0.08)
+    box("Coussin", (w - 0.38, d - 0.3, 0.12), (0, -0.08, 0.52), m("Coussin_moutarde", MOUTARDE), root, bevel=0.05)
+
+
+def poolTable(root, w, h, d):
+    bois = m("Bois_fonce", BOIS_FONCE)
+    tapis = m("Tapis_billard", (0.08, 0.45, 0.22), roughness=0.95)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            box("Pied", (0.14, 0.14, h - 0.15), (x * (w / 2 - 0.15), y * (d / 2 - 0.15), (h - 0.15) / 2), bois, root, bevel=0.03)
+    box("Caisse", (w, d, 0.2), (0, 0, h - 0.1), bois, root, bevel=0.04)
+    box("Tapis", (w - 0.2, d - 0.2, 0.02), (0, 0, h + 0.005), tapis, root, bevel=0)
+    rnd = random.Random(9)
+    colors = (ROUGE, JAUNE, BLEU_CANARD, VERT_SAPIN, BORDEAUX, NOIR, BLANC)
+    for i, color in enumerate(colors):
+        ball("Bille", 0.03, (rnd.uniform(-w * 0.35, w * 0.35), rnd.uniform(-d * 0.3, d * 0.3), h + 0.04), m("Bille_%d" % i, color, roughness=0.2), root)
+    box("Queue", (w * 0.6, 0.025, 0.025), (0, -d * 0.2, h + 0.03), m("Bois_clair", BOIS_CLAIR), root, bevel=0.005, rotation=(0, 0, R(12)))
+
+
+def pedestal(root, w, h, d):
+    marbre = m("Marbre", (0.90, 0.88, 0.84), roughness=0.3)
+    box("Base", (w, d, 0.12), (0, 0, 0.06), marbre, root, bevel=0.02)
+    box("Colonne", (w * 0.7, d * 0.7, h - 0.24), (0, 0, 0.12 + (h - 0.24) / 2), marbre, root, bevel=0.02)
+    box("Dessus", (w, d, 0.12), (0, 0, h - 0.06), marbre, root, bevel=0.02)
+
+
 # =====================================================================================
 #  Jardin
 # =====================================================================================
@@ -566,6 +646,53 @@ def cash(root, w, h, d):
     text("Symbole", "$", h * 0.9, (w * 0.3, 0, h + 0.002), m("Encre", VERT_SAPIN), root, rotation=(0, 0, 0), extrude=0.001)
 
 
+def necklace(root, w, h, d):
+    """Un collier de diamants dans son écrin ouvert."""
+    box("Ecrin", (w, d, h * 0.5), (0, 0, h * 0.25), m("Ecrin_bleu", BLEU_NUIT, roughness=0.9), root, bevel=0.01)
+    box("Couvercle", (w, 0.015, h * 0.9), (0, d / 2, h * 0.5 + h * 0.4), m("Ecrin_bleu", BLEU_NUIT, roughness=0.9), root, bevel=0.005,
+        rotation=(R(-20), 0, 0))
+    for i in range(12):
+        a = math.pi * (0.1 + 0.8 * i / 11)
+        ball("Diamant", w * 0.05, (math.cos(a) * w * 0.35, -math.sin(a) * d * 0.3 + d * 0.1, h * 0.52),
+             m("Diamant", (0.85, 0.95, 1.0), roughness=0.05, emission=0.6), root)
+    ball("Pendentif", w * 0.09, (0, -d * 0.25, h * 0.53), m("Rubis", ROUGE, roughness=0.05, emission=0.5), root)
+
+
+def statue(root, w, h, d):
+    """Une statue en bronze : un lion assis, style trapu."""
+    bronze = m("Bronze", (0.62, 0.40, 0.18), roughness=0.4, metallic=0.9)
+    box("Socle", (w, d, h * 0.12), (0, 0, h * 0.06), m("Marbre_noir", GRIS_FONCE, roughness=0.3), root, bevel=0.02)
+    box("Corps", (w * 0.6, d * 0.8, h * 0.4), (0, d * 0.05, h * 0.12 + h * 0.2), bronze, root, bevel=0.06)
+    box("Poitrail", (w * 0.55, d * 0.4, h * 0.45), (0, -d * 0.18, h * 0.12 + h * 0.3), bronze, root, bevel=0.06)
+    ball("Criniere", w * 0.38, (0, -d * 0.22, h * 0.72), bronze, root, scale=(1, 0.8, 1))
+    box("Tete", (w * 0.4, d * 0.35, h * 0.24), (0, -d * 0.38, h * 0.74), bronze, root, bevel=0.05)
+    box("Museau", (w * 0.22, d * 0.12, h * 0.1), (0, -d * 0.55, h * 0.69), bronze, root, bevel=0.02)
+    for side in (-1, 1):
+        box("Patte", (w * 0.12, d * 0.14, h * 0.32), (side * w * 0.15, -d * 0.4, h * 0.28), bronze, root, bevel=0.03)
+        ball("Oreille", w * 0.06, (side * w * 0.16, -d * 0.32, h * 0.88), bronze, root)
+    cylinder("Queue", w * 0.04, h * 0.3, (w * 0.25, d * 0.4, h * 0.3), bronze, root, segments=6, rotation=(R(30), 0, 0))
+
+
+def guitar(root, w, h, d):
+    """Une guitare électrique de collection, debout."""
+    laque = m("Laque_rouge", ROUGE, roughness=0.2)
+    box("Corps", (w, d * 0.6, h * 0.34), (0, 0, h * 0.17), laque, root, bevel=0.06)
+    box("Taille", (w * 0.75, d * 0.6, h * 0.12), (0, 0, h * 0.36), laque, root, bevel=0.04)
+    box("Plaque", (w * 0.5, 0.01, h * 0.2), (0, -d * 0.3 - 0.002, h * 0.2), m("Plaque_blanche", BLANC), root, bevel=0.01)
+    box("Manche", (w * 0.14, d * 0.4, h * 0.5), (0, 0, h * 0.62), m("Bois_fonce", BOIS_FONCE), root, bevel=0.01)
+    box("Tete", (w * 0.22, d * 0.4, h * 0.12), (0, 0, h * 0.93), m("Laque_noire", NOIR, roughness=0.2), root, bevel=0.02)
+    for i in range(3):
+        box("Micro", (w * 0.4, 0.012, 0.035), (0, -d * 0.3 - 0.006, h * (0.12 + i * 0.07)), m("Chrome", INOX, roughness=0.2, metallic=1.0), root, bevel=0)
+
+
+def goldBar(root, w, h, d):
+    """Un lingot d'or."""
+    gold = m("Or_lingot", OR, roughness=0.25, metallic=1.0)
+    box("Lingot", (w, d, h), (0, 0, h / 2), gold, root, bevel=min(w, d, h) * 0.25)
+    text("Poincon", "1 kg", h * 0.6, (0, 0, h + 0.001), m("Or_fonce", (0.7, 0.5, 0.08), roughness=0.3, metallic=1.0), root,
+         rotation=(0, 0, 0), extrude=0.001)
+
+
 def television(root, w, h, d):
     box("Ecran", (w, d * 0.25, h * 0.85), (0, 0, h * 0.15 + h * 0.425), m("Plastique_noir", NOIR, roughness=0.3), root, bevel=0.02)
     box("Image", (w * 0.92, 0.01, h * 0.75), (0, -d * 0.125 - 0.004, h * 0.15 + h * 0.425), m("Image_tele", (0.15, 0.25, 0.55), emission=1.5), root, bevel=0)
@@ -598,11 +725,14 @@ PROPS = {
     "tableCoffee": (1.45, 0.51, 0.88), "tree_default": (3.96, 8.97, 3.43), "tree_detailed": (4.45, 7.0, 4.0),
     "tree_fat": (3.96, 6.04, 3.43), "tree_oak": (3.36, 6.44, 3.88), "van": (2.1, 1.89, 3.85),
     "alarmPanel": (0.32, 0.42, 0.08), "sirenBox": (0.45, 0.45, 0.22), "policeCar": (1.9, 1.55, 4.3),
+    "bedDouble": (1.7, 1.1, 2.2), "nightstand": (0.5, 0.55, 0.42), "wardrobe": (1.6, 2.1, 0.62),
+    "dresser": (1.3, 0.9, 0.5), "armchair": (0.9, 0.95, 0.85), "poolTable": (2.3, 0.85, 1.3), "pedestal": (0.6, 1.0, 0.6),
 }
 LOOT = {
     "piano": (1.6, 1.1, 1.8), "safe": (0.8, 0.8, 0.8), "painting": (1.0, 0.8, 0.08), "vase": (0.4, 0.6, 0.4),
     "jewels": (0.25, 0.14, 0.18), "watch": (0.15, 0.08, 0.15), "console": (0.5, 0.15, 0.4),
     "television": (1.45, 0.95, 0.3), "laptop": (0.5, 0.3, 0.45), "cash": (0.16, 0.05, 0.08),
+    "necklace": (0.3, 0.08, 0.24), "statue": (0.5, 0.75, 0.6), "guitar": (0.42, 1.05, 0.14), "goldBar": (0.2, 0.06, 0.09),
 }
 
 

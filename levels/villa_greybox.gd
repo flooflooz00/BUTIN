@@ -13,6 +13,13 @@ const AlarmScript := preload("res://core/alarm.gd")
 
 const WALL_HEIGHT := 3.0
 const WALL_THICKNESS := 0.2
+## Hauteur du plancher de l'étage.
+const FLOOR2 := WALL_HEIGHT + 0.2
+## L'escalier monte du hall (bas, à l'est) vers l'étage (haut, à l'ouest), le long du bureau.
+const STAIRS_BOTTOM_X := 1.6
+const STAIRS_TOP_X := -2.2
+const STAIRS_Z := 0.0
+const STAIRS_WIDTH := 1.8
 
 # Palette de la direction artistique : nuit bleutée dehors, lumière chaude dedans, butin vif.
 const COLOR_WALL := Color(0.85, 0.79, 0.69)
@@ -29,6 +36,7 @@ const LOOT_MATERIALS := {
 	"Bijoux": "metal", "Montre en or": "metal", "Coffre-fort": "metal",
 	"Vase Ming": "glass", "Télévision": "glass",
 	"Tableau": "wood", "Piano à queue": "wood",
+	"Collier de diamants": "metal", "Lingot d'or": "metal", "Statue en bronze": "metal", "Guitare de collection": "wood",
 	"Console de jeu": "plastic", "Ordinateur portable": "plastic",
 }
 
@@ -43,6 +51,8 @@ var guard_routes: Array = [
 	[Vector3(5.0, 0.1, 4.0), Vector3(5.0, 0.1, -4.1), Vector3(-3.25, 0.1, 0.5), Vector3(-5.5, 0.1, -3.0)],
 	# Garde de l'extérieur : fait le tour par l'arrière de la maison.
 	[Vector3(11.0, 0.1, 3.0), Vector3(11.0, 0.1, -9.0), Vector3(-11.0, 0.1, -9.0), Vector3(-11.0, 0.1, 3.0)],
+	# Le garde de l'étage : la salle de jeux, la chambre et la salle de musique.
+	[Vector3(-5.0, FLOOR2 + 0.1, 3.0), Vector3(5.5, FLOOR2 + 0.1, 0.5), Vector3(4.5, FLOOR2 + 0.1, -3.0), Vector3(-4.0, FLOOR2 + 0.1, -3.5)],
 ]
 
 
@@ -104,6 +114,11 @@ func _build_environment() -> void:
 		var lamp := Props.place(self, "butin_props/lampSquareCeiling", Vector3(pos.x, WALL_HEIGHT - 0.5, pos.z), 0.0, 1.0, false)
 		Props.no_shadows(lamp)
 		_light(Vector3(pos.x, WALL_HEIGHT - 0.6, pos.z), 1.5, 8.0, true)
+	# Plafonniers de l'étage (sans ombres, pour rester léger).
+	for pos in [Vector3(-4.0, 0.0, -3.6), Vector3(4.0, 0.0, -3.6), Vector3(-3.5, 0.0, 3.0), Vector3(4.0, 0.0, 3.0)]:
+		var lamp := Props.place(self, "butin_props/lampSquareCeiling", Vector3(pos.x, FLOOR2 + WALL_HEIGHT - 0.5, pos.z), 0.0, 1.0, false)
+		Props.no_shadows(lamp)
+		_light(Vector3(pos.x, FLOOR2 + WALL_HEIGHT - 0.6, pos.z), 1.3, 7.0, false)
 
 
 func _light(pos: Vector3, energy: float, light_range: float, shadows: bool) -> void:
@@ -191,8 +206,115 @@ func _build_house() -> void:
 	_wall(Vector2(4.0, t), Vector2(-6.0, -1.0))
 	_wall(Vector2(2.5, t), Vector2(-1.25, -1.0))
 
-	# Plafond.
-	_block(Vector3(16.4, 0.2, 12.4), Vector3(0.0, WALL_HEIGHT + 0.1, 0.0), Color(0.78, 0.74, 0.68))
+	_build_upstairs()
+
+
+## L'étage : plancher (avec la trémie de l'escalier), murs, pièces, rambardes et escalier.
+func _build_upstairs() -> void:
+	var t := WALL_THICKNESS
+	# Plancher en 4 morceaux autour du trou de l'escalier (la trémie).
+	var hole_z0 := STAIRS_Z - STAIRS_WIDTH / 2.0 - 0.05
+	var hole_z1 := STAIRS_Z + STAIRS_WIDTH / 2.0 + 0.05
+	var hole_x1 := STAIRS_BOTTOM_X + 0.2
+	var parts := [
+		[-8.2, STAIRS_TOP_X, -6.2, 6.2], [hole_x1, 8.2, -6.2, 6.2],
+		[STAIRS_TOP_X, hole_x1, -6.2, hole_z0], [STAIRS_TOP_X, hole_x1, hole_z1, 6.2],
+	]
+	for part in parts:
+		var size := Vector3(part[1] - part[0], 0.1, part[3] - part[2])
+		var center := Vector3((part[0] + part[1]) / 2.0, 0.0, (part[2] + part[3]) / 2.0)
+		# Dessous : le plafond du rez-de-chaussée. Dessus : le parquet de l'étage.
+		_block(size, center + Vector3(0.0, WALL_HEIGHT + 0.05, 0.0), Color(0.78, 0.74, 0.68), 0.9, false)
+		_block(size, center + Vector3(0.0, FLOOR2 - 0.05, 0.0), COLOR_PARQUET, 0.6).set_meta("surface", "wood")
+	# Plafond de l'étage.
+	_block(Vector3(16.4, 0.2, 12.4), Vector3(0.0, FLOOR2 + WALL_HEIGHT + 0.1, 0.0), Color(0.78, 0.74, 0.68))
+
+	# Murs extérieurs de l'étage.
+	_wall_up(Vector2(16.0, t), Vector2(0.0, -6.0))
+	_wall_up(Vector2(16.0, t), Vector2(0.0, 6.0))
+	_wall_up(Vector2(t, 12.0), Vector2(-8.0, 0.0))
+	_wall_up(Vector2(t, 12.0), Vector2(8.0, 0.0))
+	# Cloison nord (z = -1,2) avec deux portes de 1,6 m (assez larges pour les gardes) :
+	# salle de musique (x de -4,2 à -2,6) et chambre (x de 2,8 à 4,4).
+	_wall_up(Vector2(3.8, t), Vector2(-6.1, -1.2))
+	_wall_up(Vector2(5.4, t), Vector2(0.1, -1.2))
+	_wall_up(Vector2(3.6, t), Vector2(6.2, -1.2))
+	for door_x in [-3.4, 3.6]:
+		_block(Vector3(1.6, 0.8, t), Vector3(door_x, FLOOR2 + 2.6, -1.2), COLOR_WALL)
+	# Cloison entre la salle de musique et la chambre.
+	_wall_up(Vector2(t, 4.8), Vector2(0.0, -3.6))
+
+	_build_stairs()
+	# Rambardes autour de la trémie (le côté ouest reste ouvert : c'est l'arrivée de l'escalier).
+	_rail(Vector3(STAIRS_TOP_X + 0.4, FLOOR2, hole_z1 + 0.05), Vector3(hole_x1 + 0.05, FLOOR2, hole_z1 + 0.05))
+	_rail(Vector3(hole_x1 + 0.05, FLOOR2, hole_z0), Vector3(hole_x1 + 0.05, FLOOR2, hole_z1 + 0.05))
+
+
+func _wall_up(size_xz: Vector2, center_xz: Vector2) -> void:
+	_block(Vector3(size_xz.x, WALL_HEIGHT, size_xz.y), Vector3(center_xz.x, FLOOR2 + WALL_HEIGHT / 2.0, center_xz.y), COLOR_WALL)
+
+
+## L'escalier : des marches en bois (pour les yeux) posées sur une rampe invisible
+## (pour les pieds) : joueurs, gardes et objets y glissent sans buter sur chaque marche.
+## Un piano qui dévale l'escalier, c'est prévu.
+func _build_stairs() -> void:
+	var rise := FLOOR2 - 0.05
+	var run := STAIRS_BOTTOM_X - STAIRS_TOP_X
+	var steps := 16
+	var wood := Color(0.62, 0.40, 0.22)
+	for i in steps:
+		var step_top := 0.05 + rise * float(i + 1) / steps
+		var x := STAIRS_BOTTOM_X - run * (float(i) + 0.5) / steps
+		_block(Vector3(run / steps + 0.03, 0.08, STAIRS_WIDTH), Vector3(x, step_top - 0.04, STAIRS_Z), wood, 0.7, false)
+		# Contremarche, plus foncée.
+		_block(Vector3(0.03, rise / steps, STAIRS_WIDTH - 0.02), Vector3(x + run / steps / 2.0, step_top - rise / steps / 2.0, STAIRS_Z),
+			Color(0.40, 0.24, 0.12), 0.8, false)
+	var length := Vector2(run, rise).length()
+	var angle := atan2(rise, run)
+	var ramp := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(length, 0.1, STAIRS_WIDTH)
+	col.shape = shape
+	ramp.add_child(col)
+	# Le dessus de la rampe passe par le nez des marches.
+	var middle := Vector3((STAIRS_BOTTOM_X + STAIRS_TOP_X) / 2.0, 0.05 + rise / 2.0, STAIRS_Z)
+	var normal := Vector3(sin(angle), cos(angle), 0.0)
+	ramp.position = middle - normal * 0.05
+	ramp.rotation.z = -angle
+	ramp.set_meta("surface", "wood")
+	add_child(ramp)
+	# Main courante côté salon (décor seulement).
+	var rail_z := STAIRS_Z + STAIRS_WIDTH / 2.0 + 0.05
+	var handrail := _block(Vector3(length, 0.06, 0.06), middle + Vector3(0.0, 0.95, rail_z - STAIRS_Z), Color(0.36, 0.19, 0.09), 0.6, false)
+	handrail.rotation.z = -angle
+	for i in range(0, steps, 3):
+		var x := STAIRS_BOTTOM_X - run * (float(i) + 0.5) / steps
+		var y := 0.05 + rise * float(i + 1) / steps
+		_block(Vector3(0.05, 0.95, 0.05), Vector3(x, y + 0.47, rail_z), Color(0.36, 0.19, 0.09), 0.6, false)
+
+
+## Une rambarde d'un point à un autre (au sol) : barreaux, main courante, et une collision
+## qui empêche de tomber par le trou de l'escalier.
+func _rail(from: Vector3, to: Vector3) -> void:
+	var length := from.distance_to(to)
+	var along_x := absf(to.x - from.x) > absf(to.z - from.z)
+	var middle := (from + to) / 2.0
+	var bar_size := Vector3(length, 0.06, 0.06) if along_x else Vector3(0.06, 0.06, length)
+	var dark := Color(0.36, 0.19, 0.09)
+	_block(bar_size, middle + Vector3(0.0, 1.0, 0.0), dark, 0.6, false)
+	var count := int(length / 0.3)
+	for i in count + 1:
+		var post := from.lerp(to, float(i) / maxf(count, 1))
+		_block(Vector3(0.04, 1.0, 0.04), post + Vector3(0.0, 0.5, 0.0), dark, 0.6, false)
+	var wall := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(length, 1.0, 0.08) if along_x else Vector3(0.08, 1.0, length)
+	col.shape = shape
+	wall.add_child(col)
+	wall.position = middle + Vector3(0.0, 0.5, 0.0)
+	add_child(wall)
 
 
 ## Toit à deux pentes et pignons : purement décoratif, il ne bloque rien.
@@ -201,7 +323,7 @@ func _build_roof() -> void:
 	var slope := deg_to_rad(25.0)
 	var rise := half_depth * tan(slope)
 	var length := half_depth / cos(slope)
-	var base_y := WALL_HEIGHT + 0.2
+	var base_y := FLOOR2 + WALL_HEIGHT + 0.2
 	for side in [-1.0, 1.0]:
 		var slab := _block(Vector3(17.2, 0.25, length), Vector3(0.0, base_y + rise / 2.0, side * half_depth / 2.0), COLOR_ROOF, 0.8, false)
 		slab.rotation.x = side * slope
@@ -228,13 +350,19 @@ func _build_windows() -> void:
 		[Vector3(8.0, 0, 0.2), Vector3.RIGHT], [Vector3(8.0, 0, 4.5), Vector3.RIGHT],
 		[Vector3(-8.0, 0, -3.5), Vector3.LEFT],
 	]
+	# Les fenêtres de l'étage.
+	for w in [[-4.0, -6.0, Vector3.FORWARD], [6.5, -6.0, Vector3.FORWARD], [-5.5, 6.0, Vector3.BACK], [-2.0, 6.0, Vector3.BACK],
+			[2.0, 6.0, Vector3.BACK], [5.5, 6.0, Vector3.BACK], [8.0, -3.5, Vector3.RIGHT], [8.0, 2.5, Vector3.RIGHT],
+			[-8.0, -3.5, Vector3.LEFT], [-8.0, 2.5, Vector3.LEFT]]:
+		windows.append([Vector3(w[0], FLOOR2 + 1.7, w[1]), w[2]])
 	for w in windows:
 		var center: Vector3 = w[0]
 		var out: Vector3 = w[1]
 		var along_x := absf(out.z) > 0.5
 		var size := Vector3(1.3, 1.3, 0.02) if along_x else Vector3(0.02, 1.3, 1.3)
 		var frame_size := size + (Vector3(0.2, 0.2, 0.0) if along_x else Vector3(0.0, 0.2, 0.2))
-		center.y = 1.7
+		if center.y < 0.5:
+			center.y = 1.7 # Rez-de-chaussée.
 		var offset := WALL_THICKNESS / 2.0 + 0.012
 		for dir in [1.0, -1.0]:
 			_block(frame_size + out.abs() * 0.01, center + out * dir * (offset - 0.006), Color(0.95, 0.95, 0.92), 0.6, false)
@@ -313,6 +441,31 @@ func _build_furniture() -> void:
 	_furniture("rugDoormat", 0.0, 6.7, 0.0, 0.01, false)
 	_furniture("rugDoormat", 8.7, -3.0, 90.0, 0.01, false) # Porte de derrière
 
+	# --- Étage ---
+	var up := FLOOR2
+	# Chambre du notaire (nord-est).
+	_furniture("bedDouble", 4.0, -4.8, 0.0, up)
+	for x in [2.85, 5.15]:
+		_furniture("nightstand", x, -5.6, 0.0, up)
+		_furniture("lampRoundTable", x, -5.6, 0.0, up + 0.55, false)
+	_furniture("wardrobe", 7.6, -3.6, -90.0, up)
+	_furniture("dresser", 0.35, -3.0, 90.0, up)
+	_furniture("rugRectangle", 4.0, -2.6, 0.0, up + 0.005, false)
+	# Salle de musique (nord-ouest).
+	_furniture("rugRound", -4.0, -3.6, 0.0, up + 0.005, false)
+	_furniture("armchair", -6.6, -2.4, 135.0, up)
+	_furniture("bookcaseOpen", -1.0, -5.62, 0.0, up)
+	_furniture("lampRoundFloor", -7.4, -5.4, 0.0, up)
+	_light(Vector3(-7.4, up + 1.7, -5.4), 0.7, 4.0, false)
+	# Salle de jeux (le sud de l'étage).
+	_furniture("poolTable", 4.0, 3.0, 0.0, up)
+	_furniture("loungeSofa", -5.5, 5.45, 180.0, up)
+	_furniture("bookcaseClosedWide", -7.62, 1.5, 90.0, up)
+	_furniture("pedestal", -1.0, 4.5, 0.0, up)
+	_furniture("pottedPlant", 7.4, 5.4, 0.0, up)
+	_furniture("lampRoundFloor", 7.4, 0.0, 0.0, up)
+	_light(Vector3(7.4, up + 1.7, 0.0), 0.7, 4.0, false)
+
 
 # --- Jardin -----------------------------------------------------------------------
 
@@ -370,6 +523,12 @@ func _spawn_loot() -> void:
 	# Des liasses de billets, petites et faciles à rater : elles vont dans le sac.
 	for spot in [Vector3(5.95, 1.1, -5.45), Vector3(4.6, 0.83, -1.9), Vector3(-7.6, 1.85, 0.4)]:
 		_loot("Liasse de billets", 250, 0.2, Vector3(0.16, 0.05, 0.08), 0.0, Color(0.45, 0.72, 0.42), spot, randf() * 90.0, "cash")
+	# À l'étage.
+	_loot("Collier de diamants", 3000, 0.3, Vector3(0.3, 0.08, 0.24), 0.2, Color(0.85, 0.95, 1.0), Vector3(0.35, FLOOR2 + 0.98, -3.0), 90.0, "necklace")
+	for z in [-3.9, -3.3]: # Cachés sur le haut de l'armoire : il faut lever les yeux.
+		_loot("Lingot d'or", 1000, 1.0, Vector3(0.2, 0.06, 0.09), 0.0, Color(1.0, 0.76, 0.18), Vector3(7.6, FLOOR2 + 2.16, z), 90.0, "goldBar")
+	_loot("Statue en bronze", 2500, 35.0, Vector3(0.5, 0.75, 0.6), 0.3, Color(0.62, 0.4, 0.18), Vector3(-1.0, FLOOR2 + 1.4, 4.5), 180.0, "statue")
+	_loot("Guitare de collection", 1800, 4.0, Vector3(0.42, 1.05, 0.14), 1.3, Color(0.78, 0.16, 0.12), Vector3(-6.0, FLOOR2 + 0.55, -5.7), 0.0, "guitar")
 
 
 func _loot(item_name: String, value: int, mass: float, size: Vector3, fragility: float, color: Color, pos: Vector3,

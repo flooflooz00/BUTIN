@@ -11,7 +11,8 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
   - on porte les gros objets à plusieurs (les forces s'additionnent)
   - un joueur attrapé par un garde devient spectateur et regarde à travers les yeux de ses coéquipiers
   - pour partir, tous les joueurs encore libres doivent être dans la zone de la camionnette
-- Carte « La villa du notaire » : maison meublée (bureau, cuisine, salle à manger, salon), jardin clôturé, rue et camionnette
+- Carte « La villa du notaire » : maison meublée sur deux étages (en bas : bureau, cuisine, salle à manger, salon ; en haut, par l'escalier : chambre du notaire, salle de musique, salle de jeux avec billard), jardin clôturé, rue et camionnette
+- Butin de l'étage : collier de diamants, lingots d'or (bien cachés), statue en bronze, guitare de collection
 - Trois entrées : la porte d'entrée, la porte de derrière (salle à manger), et une baie vitrée qu'on casse en lançant un objet dedans (bruyant !)
 - Écran titre, menu pause (Échap) avec volume et sensibilité de la souris, sauvegardés
 - La valeur de l'objet visé s'affiche au-dessus de lui ; l'argent perdu s'envole en rouge quand un objet s'abîme ; résumé du butin en fin de partie
@@ -23,7 +24,7 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
 - Le sac : les petits objets (bijoux, montre, liasses de billets cachées dans la villa) se rangent dans le sac d'un clic (6 places) ; ils comptent quand on part, mais un joueur attrapé se fait confisquer son sac
 - Les objets perdent de la valeur quand ils se cognent, et peuvent casser
 - Zone d'extraction derrière la camionnette
-- Deux gardes IA : un dans la maison, un qui fait le tour du jardin
+- Trois gardes IA : un au rez-de-chaussée, un à l'étage, un qui fait le tour du jardin
   - ils patrouillent, viennent voir quand ils entendent un bruit, et te poursuivent s'ils te voient
   - leur cône de vision est dessiné au sol (jaune : calme, orange : méfiant, rouge : poursuite)
   - un « ? » au-dessus de la tête = il a un doute ; « ! » = il t'a vu
