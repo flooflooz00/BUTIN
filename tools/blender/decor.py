@@ -557,6 +557,15 @@ def console(root, w, h, d):
         ball("Bouton", 0.012, (w * x, -d * 0.08, h * 0.96), m("Bouton_%s" % str(color), color), root)
 
 
+def cash(root, w, h, d):
+    """Une liasse de billets, avec sa bande de papier."""
+    vert = m("Billets", (0.45, 0.72, 0.42), roughness=0.9)
+    for i in range(4):
+        box("Billets", (w * 0.98, d * 0.98, h * 0.22), (0.003 * (i % 2), 0, h * 0.11 + i * h * 0.24), vert, root, bevel=0.003)
+    box("Bande", (w * 0.25, d + 0.004, h + 0.004), (0, 0, h / 2), m("Bande", CREME), root, bevel=0.002)
+    text("Symbole", "$", h * 0.9, (w * 0.3, 0, h + 0.002), m("Encre", VERT_SAPIN), root, rotation=(0, 0, 0), extrude=0.001)
+
+
 def television(root, w, h, d):
     box("Ecran", (w, d * 0.25, h * 0.85), (0, 0, h * 0.15 + h * 0.425), m("Plastique_noir", NOIR, roughness=0.3), root, bevel=0.02)
     box("Image", (w * 0.92, 0.01, h * 0.75), (0, -d * 0.125 - 0.004, h * 0.15 + h * 0.425), m("Image_tele", (0.15, 0.25, 0.55), emission=1.5), root, bevel=0)
@@ -593,7 +602,7 @@ PROPS = {
 LOOT = {
     "piano": (1.6, 1.1, 1.8), "safe": (0.8, 0.8, 0.8), "painting": (1.0, 0.8, 0.08), "vase": (0.4, 0.6, 0.4),
     "jewels": (0.25, 0.14, 0.18), "watch": (0.15, 0.08, 0.15), "console": (0.5, 0.15, 0.4),
-    "television": (1.45, 0.95, 0.3), "laptop": (0.5, 0.3, 0.45),
+    "television": (1.45, 0.95, 0.3), "laptop": (0.5, 0.3, 0.45), "cash": (0.16, 0.05, 0.08),
 }
 
 

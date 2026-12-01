@@ -20,6 +20,7 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
 - Sons : pas selon le sol (parquet, herbe, béton), chocs selon la matière (verre, métal, bois, plastique), casse, gardes qu'on entend arriver, « ? » et alerte, tic-tac des 10 dernières secondes
 - Déplacement à la première personne
 - Porter, traîner et lancer le butin (les objets lourds se traînent)
+- Le sac : les petits objets (bijoux, montre, liasses de billets cachées dans la villa) se rangent dans le sac d'un clic (6 places) ; ils comptent quand on part, mais un joueur attrapé se fait confisquer son sac
 - Les objets perdent de la valeur quand ils se cognent, et peuvent casser
 - Zone d'extraction derrière la camionnette
 - Deux gardes IA : un dans la maison, un qui fait le tour du jardin

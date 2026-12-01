@@ -43,6 +43,8 @@ var held: RigidBody3D = null
 var held_yaw_offset := 0.0
 ## Nombre de joueurs qui tiennent le même objet que nous (pour la vitesse de marche).
 var carriers := 1
+## Le sac : les numéros des petits objets rangés dedans (décidé par l'hôte).
+var bag: Array = []
 ## Vrai quand le joueur est baissé : plus petit, silencieux, et les gardes le repèrent moins vite.
 var crouching := false
 ## Vrai quand un garde l'a attrapé : il devient spectateur.

@@ -116,7 +116,7 @@ func _process(delta: float) -> void:
 		_last_tick = seconds
 		Sfx.play_ui("ui/tick", -4.0)
 	hud.set_timer(alarm.ringing, alarm.police_left if alarm.ringing else alarm.quiet_left)
-	hud.set_secured(level.extraction_zone.secured_value(), _extract_hint())
+	hud.set_secured(level.extraction_zone.secured_value(), _extract_hint(), player.bag.size(), _bag_value(player))
 	var aimed: Object = null if player.caught else player.get_aimed()
 	hud.set_aimed(aimed)
 	_highlight(aimed)
@@ -128,6 +128,15 @@ func _process(delta: float) -> void:
 			alert = "UN GARDE T'A REPÉRÉ — FUIS !"
 	hud.set_alert(alert)
 	hud.set_hint(_alarm_hint())
+
+
+## Valeur du contenu du sac d'un joueur.
+func _bag_value(p: PlayerScript) -> int:
+	var items := level.loot_items()
+	var total := 0
+	for index in p.bag:
+		total += int(items[index].call("current_value"))
+	return total
 
 
 ## Le message près du boîtier d'alarme : comment le couper, et où en est le sabotage.
@@ -303,6 +312,15 @@ func _host_grab(p: PlayerScript, item: RigidBody3D) -> void:
 		return
 	if p.eyes_position().distance_to(item.global_position) > PlayerScript.GRAB_RANGE + 1.5:
 		return # Trop loin (l'invité a peut-être un peu de retard).
+	if item.call("is_small") and p.bag.size() < Tuning.BAG_CAPACITY and not item.get("stowed"):
+		# Un petit objet va directement dans le sac.
+		for other in players.values():
+			if other.held == item:
+				other.set_held(null)
+		p.bag.append(item.get("loot_index"))
+		item.call("stow")
+		Sfx.play_3d_all("ui/pluck", item.global_position, -4.0)
+		return
 	p.set_held(item)
 	item.sleeping = false
 	Sfx.play_3d_all("impact/impactSoft_medium", item.global_position, -12.0)
@@ -380,6 +398,14 @@ func _finish(success: bool, reason := "") -> void:
 		for item in level.extraction_zone.secured_items():
 			secured += int(item.call("current_value"))
 			lines.append("%s : %d $" % [item.get("item_name"), item.call("current_value")])
+		# Le contenu des sacs de ceux qui partent (les sacs des joueurs attrapés sont confisqués).
+		var items := level.loot_items()
+		for p in _free_players():
+			for index in p.bag:
+				var item: Node = items[index]
+				secured += int(item.call("current_value"))
+				var owner_text := "" if players.size() == 1 else " (sac de %s)" % Net.player_name(p.peer_id)
+				lines.append("%s : %d $%s" % [item.get("item_name"), item.call("current_value"), owner_text])
 	var lost := 0
 	for item in level.loot_items():
 		lost += int(item.get("base_value")) - int(item.call("current_value"))
@@ -426,7 +452,7 @@ func _build_snapshot() -> Array:
 	for id in players:
 		var p: PlayerScript = players[id]
 		var held_index: int = p.held.get("loot_index") if p.held else -1
-		player_states.append([id, p.net_state(), held_index])
+		player_states.append([id, p.net_state(), held_index, p.bag])
 	return [level.alarm.net_state(), loot, guard_states, player_states]
 
 
@@ -451,6 +477,7 @@ func _snapshot(data: Array) -> void:
 			p.net_apply(entry[1])
 		var held_index: int = entry[2]
 		p.set_held(items[held_index] if held_index >= 0 and held_index < items.size() else null)
+		p.bag = entry[3]
 
 
 ## Hôte : un invité envoie la position de son personnage.

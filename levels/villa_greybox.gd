@@ -306,7 +306,7 @@ func _build_furniture() -> void:
 
 	# Entrée et côté ouest.
 	_furniture("bookcaseClosedWide", -7.62, 0.1, 90.0)
-	_furniture("coatRackStanding", 4.25, 5.4)
+	_furniture("coatRackStanding", 7.5, -1.3) # Près de la porte de derrière, hors du passage.
 	_furniture("pottedPlant", -2.0, 5.4)
 	_furniture("lampRoundFloor", -7.4, 5.4)
 	_light(Vector3(-7.4, 1.7, 5.4), 0.7, 4.0, false)
@@ -367,6 +367,9 @@ func _spawn_loot() -> void:
 	_loot("Ordinateur portable", 500, 2.0, Vector3(0.5, 0.3, 0.45), 1.2, Color(0.5, 0.5, 0.55), Vector3(-5.0, 1.05, -5.55), 0.0, "laptop")
 	_loot("Coffre-fort", 5000, 120.0, Vector3(0.8, 0.8, 0.8), 0.0, Color(0.3, 0.32, 0.35), Vector3(-2.0, 0.45, -5.45), 0.0, "safe")
 	_loot("Piano à queue", 12000, 250.0, Vector3(1.6, 1.1, 1.8), 1.0, Color(0.05, 0.05, 0.05), Vector3(-4.5, 0.6, 3.0), 0.0, "piano")
+	# Des liasses de billets, petites et faciles à rater : elles vont dans le sac.
+	for spot in [Vector3(5.95, 1.1, -5.45), Vector3(4.6, 0.83, -1.9), Vector3(-7.6, 1.85, 0.4)]:
+		_loot("Liasse de billets", 250, 0.2, Vector3(0.16, 0.05, 0.08), 0.0, Color(0.45, 0.72, 0.42), spot, randf() * 90.0, "cash")
 
 
 func _loot(item_name: String, value: int, mass: float, size: Vector3, fragility: float, color: Color, pos: Vector3,

@@ -16,6 +16,11 @@ const SABOTAGE_NOISE := 0.35
 ## Distance au boîtier à laquelle un garde déclenche l'alarme (m).
 const GUARD_ALARM_REACH := 1.0
 
+## Jusqu'à cette masse (kg), un objet est « petit » : il se range dans le sac.
+const SMALL_ITEM_MASS := 1.0
+## Nombre de petits objets que le sac peut contenir.
+const BAG_CAPACITY := 6
+
 ## Au-delà de cette masse (kg), un objet ne se soulève plus seul : on le traîne.
 const LIFT_LIMIT := 40.0
 ## Force d'un joueur. Plus un objet est lourd, plus il se déplace lentement.

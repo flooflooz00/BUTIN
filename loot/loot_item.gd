@@ -19,6 +19,8 @@ var is_broken := false
 var sound_material := "soft"
 ## Numéro de l'objet dans la villa (le même sur tous les ordinateurs).
 var loot_index := 0
+## Vrai quand l'objet est rangé dans le sac d'un joueur (il disparaît de la villa).
+var stowed := false
 
 var _last_speed := 0.0
 ## Délai de grâce au démarrage : les objets se posent sans s'abîmer.
@@ -128,6 +130,29 @@ func is_heavy() -> bool:
 	return mass > Tuning.LIFT_LIMIT
 
 
+## Les petits objets (bijoux, montre, liasses) se rangent dans le sac.
+func is_small() -> bool:
+	return mass <= Tuning.SMALL_ITEM_MASS
+
+
+## Hôte : range l'objet dans un sac (il disparaît chez tous les joueurs).
+func stow() -> void:
+	if Net.is_online():
+		_apply_stow.rpc()
+	else:
+		_apply_stow()
+
+
+@rpc("authority", "call_local", "reliable")
+func _apply_stow() -> void:
+	stowed = true
+	visible = false
+	collision_layer = 0
+	collision_mask = 0
+	freeze = true
+	set_highlighted(false)
+
+
 ## Nombre de porteurs qu'il faut pour soulever l'objet (au-delà, on le traîne).
 func lifters_needed() -> int:
 	return int(ceil(mass / Tuning.LIFT_LIMIT))
@@ -141,6 +166,8 @@ func describe() -> String:
 		text += "  (abîmé, valait %d $)" % base_value
 	if is_heavy():
 		text += "\nTrop lourd : il faut le traîner, ou le porter à %d" % lifters_needed()
+	elif is_small():
+		text += "\nPetit objet : clic gauche pour le mettre dans le sac"
 	elif fragility >= 1.5:
 		text += "\nFragile !"
 	return text

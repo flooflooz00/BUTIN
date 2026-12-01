@@ -1,6 +1,8 @@
 extends CanvasLayer
 ## Interface en partie : chrono, butin sécurisé, objet visé, écran de fin.
 
+const Tuning := preload("res://core/tuning.gd")
+
 var timer_label: Label
 var secured_label: Label
 var aim_label: Label
@@ -70,8 +72,11 @@ func flash(text: String, color: Color) -> void:
 
 
 ## hint : « Appuie sur F pour partir », « Attends tes coéquipiers… », ou rien.
-func set_secured(amount: int, hint := "") -> void:
+## bag_count, bag_value : les petits objets rangés dans le sac du joueur.
+func set_secured(amount: int, hint := "", bag_count := 0, bag_value := 0) -> void:
 	secured_label.text = "Dans la camionnette : %d $" % amount
+	if bag_count > 0:
+		secured_label.text += "\nDans ton sac : %d/%d objets (%d $)" % [bag_count, Tuning.BAG_CAPACITY, bag_value]
 	if hint != "":
 		secured_label.text += "\n" + hint
 
