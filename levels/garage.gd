@@ -129,8 +129,11 @@ func _build_bench() -> void:
 		"chaussures": Vector3(-4.1, 0.73, -D / 2 + 0.4), "pince": Vector3(-3.1, 0.73, -D / 2 + 0.4),
 		"sangles": Vector3(-4.1, 1.29, -D / 2 + 0.4), "camionnette": Vector3(-3.1, 1.29, -D / 2 + 0.4),
 		"diable": Vector3(-2.2, 0.0, -D / 2 + 0.45),
+		# Sur l'établi.
+		"ventouses": Vector3(-1.2, 0.93, -D / 2 + 0.45), "brouilleur": Vector3(0.3, 0.93, -D / 2 + 0.45),
 	}
-	var models := {"chaussures": "eqShoes", "pince": "eqCutters", "sangles": "eqStraps", "camionnette": "eqKeys", "diable": "eqDolly"}
+	var models := {"chaussures": "eqShoes", "pince": "eqCutters", "sangles": "eqStraps", "camionnette": "eqKeys", "diable": "eqDolly",
+		"ventouses": "eqSuction", "brouilleur": "eqJammer"}
 	for id in slots:
 		var slot := Node3D.new()
 		slot.position = slots[id]

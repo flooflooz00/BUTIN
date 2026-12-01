@@ -15,6 +15,10 @@ const CATALOG := [
 		"desc": "Tu traînes les objets lourds bien plus vite (piano, coffre-fort…)."},
 	{"id": "camionnette", "name": "Camionnette plus grande", "price": 4000,
 		"desc": "Une zone de chargement plus large, pour toute l'équipe."},
+	{"id": "ventouses", "name": "Ventouses de vitrier", "price": 1500,
+		"desc": "Tu découpes les vitrines vite, sans bruit et sans alarme."},
+	{"id": "brouilleur", "name": "Brouilleur de caméras", "price": 3000,
+		"desc": "Les caméras mettent deux fois plus de temps à te repérer."},
 ]
 
 const DEFAULT_PATH := "user://profil.cfg"

@@ -58,34 +58,44 @@ func host_tick(delta: float, players: Array) -> void:
 	if broken:
 		return
 	var working := false
+	var suction := false
 	for p in players:
 		if p.get("interacting") and _near(p):
 			working = true
+			if Net.has_equipment(p.get("peer_id"), "ventouses"):
+				suction = true
 	if not working:
 		return
-	progress = minf(1.0, progress + delta / Tuning.CASE_BREAK_TIME)
+	var rate := Tuning.SUCTION_SPEED if suction else 1.0
+	progress = minf(1.0, progress + delta * rate / Tuning.CASE_BREAK_TIME)
 	_noise_timer -= delta
-	if _noise_timer <= 0.0:
+	if _noise_timer <= 0.0 and not suction:
 		_noise_timer = 0.7
 		Sfx.play_3d_all("impact/impactGlass_light", global_position + Vector3.UP, -4.0, 0.3)
 	if progress >= 1.0:
-		NoiseBus.emit_noise(global_position, Tuning.CASE_NOISE)
-		var alarm := get_tree().get_first_node_in_group(&"alarme")
-		if alarm:
-			alarm.call("trigger", "vitrine")
+		# Avec les ventouses, la vitre est découpée proprement : ni bruit, ni alarme.
+		if not suction:
+			NoiseBus.emit_noise(global_position, Tuning.CASE_NOISE)
+			var alarm := get_tree().get_first_node_in_group(&"alarme")
+			if alarm:
+				alarm.call("trigger", "vitrine")
 		if Net.is_online():
-			_shatter.rpc()
+			_shatter.rpc(suction)
 		else:
-			_shatter()
+			_shatter(suction)
 
 
+## quiet : découpée aux ventouses (un petit « pop » au lieu du fracas).
 @rpc("authority", "call_local", "reliable")
-func _shatter() -> void:
+func _shatter(quiet := false) -> void:
 	if broken:
 		return
 	broken = true
 	progress = 1.0
-	Sfx.play_3d("impact/impactGlass_heavy", global_position + Vector3.UP, 3.0)
+	if quiet:
+		Sfx.play_3d("ui/pluck", global_position + Vector3.UP, -6.0)
+	else:
+		Sfx.play_3d("impact/impactGlass_heavy", global_position + Vector3.UP, 3.0)
 	_glass.queue_free()
 	# Les bijoux dessous se réveillent (le moteur physique les avait mis en veille).
 	for item in get_tree().get_nodes_in_group(&"butin"):
@@ -97,8 +107,11 @@ func _shatter() -> void:
 func hint_for(p: Node3D) -> String:
 	if broken or not _near(p):
 		return ""
+	var suction := Net.has_equipment(p.get("peer_id"), "ventouses")
 	if progress > 0.0:
-		return "Tu brises la vitrine : %d %%" % int(progress * 100.0)
+		return ("Tu découpes la vitrine : %d %%" if suction else "Tu brises la vitrine : %d %%") % int(progress * 100.0)
+	if suction:
+		return "Maintiens E pour découper la vitrine aux ventouses (sans bruit)"
 	return "Maintiens E pour briser la vitrine (bruyant, et l'alarme sonne si elle marche)"
 
 

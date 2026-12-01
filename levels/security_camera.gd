@@ -83,9 +83,12 @@ func _physics_process(delta: float) -> void:
 		_detect = 1.0 if seen else 0.0 # (pour la couleur du cône chez les invités)
 		return
 	if seen == null or _cooldown > 0.0:
-		_detect = maxf(0.0, _detect - delta)
+		# La caméra « oublie » lentement : repasser plusieurs fois dans son cône finit par se voir.
+		_detect = maxf(0.0, _detect - delta * 0.15)
 		return
 	var speed := 0.5 if seen.get("crouching") else 1.0
+	if Net.has_equipment(seen.get("peer_id"), "brouilleur"):
+		speed /= Tuning.JAMMER_FACTOR # Le brouilleur dans la poche : l'image grésille.
 	_detect += delta * speed / Tuning.CAMERA_DETECT_TIME
 	if _detect >= 1.0:
 		_detect = 0.0

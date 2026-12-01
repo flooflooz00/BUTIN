@@ -68,6 +68,13 @@ const GUARD_KO_TIME := 12.0
 ## Une console (3 kg) ou un portable (2 kg) lancés suffisent, une montre non.
 const GLASS_BREAK_MOMENTUM := 12.0
 
+# --- Équipement : ventouses et brouilleur ------------------------------------------
+
+## Avec les ventouses, une vitrine se découpe ce nombre de fois plus vite (et sans bruit).
+const SUCTION_SPEED := 2.0
+## Avec le brouilleur, une caméra met ce nombre de fois plus de temps à repérer le joueur.
+const JAMMER_FACTOR := 2.0
+
 # --- Le port : chariot élévateur, grue, conteneur ---------------------------------
 
 ## Vitesse du chariot élévateur en marche avant (m/s) ; en arrière, 60 % de ça.
