@@ -9,6 +9,7 @@ const LootScript := preload("res://loot/loot_item.gd")
 const ZoneScript := preload("res://core/extraction_zone.gd")
 const Props := preload("res://levels/props.gd")
 const GlassScript := preload("res://levels/breakable_glass.gd")
+const AlarmScript := preload("res://core/alarm.gd")
 
 const WALL_HEIGHT := 3.0
 const WALL_THICKNESS := 0.2
@@ -34,6 +35,8 @@ const LOOT_MATERIALS := {
 var player_spawn := Vector3(0.0, 0.1, 9.0)
 var player_spawn_yaw := 0.0 # Regarde vers le nord, donc vers la maison.
 var extraction_zone: ZoneScript
+## L'alarme : boîtier près de l'entrée, sirène sur la façade.
+var alarm: AlarmScript
 ## Routes de patrouille des gardes : une liste de points par garde, parcourue en aller-retour.
 var guard_routes: Array = [
 	# Garde de l'intérieur : salon, cuisine, puis le bureau du notaire.
@@ -53,6 +56,7 @@ func _ready() -> void:
 	_build_roof()
 	_build_windows()
 	_build_furniture()
+	_build_alarm()
 	_build_garden()
 	_spawn_loot()
 	_build_van()
@@ -248,6 +252,17 @@ func _glow(node: Node3D, color: Color, energy: float) -> void:
 	mat.emission_energy_multiplier = energy
 
 
+# --- Alarme ---------------------------------------------------------------------
+
+func _build_alarm() -> void:
+	alarm = AlarmScript.new()
+	alarm.name = "Alarme"
+	add_child(alarm)
+	# Le boîtier à droite de la porte d'entrée (côté intérieur), la sirène sur la façade.
+	alarm.setup(Vector3(1.85, 1.25, 6.0 - WALL_THICKNESS / 2.0 - 0.04), 180.0,
+		Vector3(4.25, 2.35, 6.0 + WALL_THICKNESS / 2.0 + 0.11))
+
+
 # --- Meubles --------------------------------------------------------------------
 
 func _furniture(model: String, x: float, z: float, yaw := 0.0, y := 0.05, solid := true) -> Node3D:
@@ -291,7 +306,7 @@ func _build_furniture() -> void:
 
 	# Entrée et côté ouest.
 	_furniture("bookcaseClosedWide", -7.62, 0.1, 90.0)
-	_furniture("coatRackStanding", 2.0, 5.4)
+	_furniture("coatRackStanding", 4.25, 5.4)
 	_furniture("pottedPlant", -2.0, 5.4)
 	_furniture("lampRoundFloor", -7.4, 5.4)
 	_light(Vector3(-7.4, 1.7, 5.4), 0.7, 4.0, false)

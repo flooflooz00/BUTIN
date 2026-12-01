@@ -47,6 +47,8 @@ var carriers := 1
 var crouching := false
 ## Vrai quand un garde l'a attrapé : il devient spectateur.
 var caught := false
+## Vrai tant que le joueur maintient la touche E (couper l'alarme…).
+var interacting := false
 ## Identifiant réseau du joueur (1 = l'hôte, ou le joueur seul).
 var peer_id := 1
 var is_local := true
@@ -163,6 +165,7 @@ func _physics_process(delta: float) -> void:
 	if not is_local:
 		_follow_network(delta)
 		return
+	interacting = Input.is_action_pressed("interact") and not caught
 	if caught:
 		return
 	if not is_on_floor():
@@ -296,7 +299,7 @@ func set_caught(on: bool) -> void:
 
 ## L'état du joueur local, envoyé aux autres : position, direction, regard, baissé.
 func net_state() -> Array:
-	return [global_position, rotation.y, camera.rotation.x, crouching]
+	return [global_position, rotation.y, camera.rotation.x, crouching, interacting]
 
 
 ## Pantin : nouvel état reçu par le réseau.
@@ -305,6 +308,7 @@ func net_apply(state: Array) -> void:
 	_net_yaw = state[1]
 	camera.rotation.x = state[2]
 	crouching = state[3]
+	interacting = state[4] if state.size() > 4 else false
 	if not _has_net_state:
 		global_position = _net_position
 		rotation.y = _net_yaw

@@ -54,6 +54,10 @@ func take_hit(momentum: float) -> void:
 	if _broken or momentum < Tuning.GLASS_BREAK_MOMENTUM:
 		return
 	NoiseBus.emit_noise(global_position, 1.0) # Tous les gardes à 14 m l'entendent.
+	# La vitre est reliée à l'alarme (si personne ne l'a coupée).
+	var alarm := get_tree().get_first_node_in_group(&"alarme")
+	if alarm:
+		alarm.call("trigger", "vitre")
 	if Net.is_online():
 		_shatter.rpc()
 	else:

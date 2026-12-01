@@ -14,7 +14,8 @@ const CharacterRig := preload("res://player/character_rig.gd")
 
 signal player_caught(player: Node3D)
 
-enum State { PATROL, INVESTIGATE, CHASE, KNOCKED_OUT }
+## RAISE_ALARM : il court au boîtier pour déclencher l'alarme, avant de poursuivre.
+enum State { PATROL, INVESTIGATE, CHASE, KNOCKED_OUT, RAISE_ALARM }
 
 const EYE_HEIGHT := 1.6
 ## Distance (m) à laquelle on considère un point de passage comme atteint.
@@ -29,6 +30,8 @@ const CONE_RAY_HEIGHT := 1.2
 var state: State = State.PATROL
 ## Tous les joueurs de la partie (le garde surveille chacun d'eux).
 var players: Array = []
+## L'alarme de la villa (core/alarm.gd), ou null s'il n'y en a pas.
+var alarm: Node = null
 ## Le joueur qu'il poursuit.
 var target: Node3D = null
 ## Points de patrouille, parcourus en aller-retour.
@@ -147,6 +150,8 @@ func _physics_process(delta: float) -> void:
 			_process_chase(delta)
 		State.KNOCKED_OUT:
 			_process_knocked_out(delta)
+		State.RAISE_ALARM:
+			_process_raise_alarm(delta)
 
 	move_and_slide()
 	_footsteps(delta)
@@ -201,8 +206,28 @@ func _process_chase(delta: float) -> void:
 		_repath_timer = CHASE_REPATH_TIME
 		_go_to(_last_known_position)
 	_follow_path(Tuning.GUARD_RUN_SPEED, delta)
+	_catch_players_in_reach()
 
-	# Il attrape tous les joueurs à portée de main, pas seulement celui qu'il poursuit.
+
+## Il court au boîtier d'alarme. Une fois devant, il appuie, puis il poursuit le joueur.
+## L'assommer en route empêche l'alarme de sonner !
+func _process_raise_alarm(delta: float) -> void:
+	if alarm == null or not alarm.call("can_be_raised"):
+		# Alarme coupée (ou elle sonne déjà) : il poursuit directement.
+		_start_chase(target, false)
+		return
+	var spot: Vector3 = alarm.call("guard_spot")
+	var gap := spot - global_position
+	gap.y = 0.0
+	if gap.length() <= Tuning.GUARD_ALARM_REACH or _follow_path(Tuning.GUARD_RUN_SPEED, delta):
+		alarm.call("trigger", "garde")
+		_start_chase(target, false)
+		return
+	_catch_players_in_reach()
+
+
+## Il attrape tous les joueurs à portée de main, pas seulement celui qu'il poursuit.
+func _catch_players_in_reach() -> void:
 	for player in players:
 		if not is_instance_valid(player) or player.get("caught"):
 			continue
@@ -238,10 +263,29 @@ func _start_investigate(point: Vector3) -> void:
 	_go_to(point)
 
 
-func _start_chase(player: Node3D) -> void:
-	Sfx.play_3d_all("ui/error", global_position + Vector3.UP * 2.0, 2.0) # Alerte : il t'a vu !
+## Il t'a repéré : il court d'abord déclencher l'alarme (si elle marche encore), puis il poursuit.
+func _start_alert(player: Node3D) -> void:
+	if alarm and alarm.call("can_be_raised"):
+		Sfx.play_3d_all("ui/error", global_position + Vector3.UP * 2.0, 2.0) # Alerte : il t'a vu !
+		state = State.RAISE_ALARM
+		target = player
+		suspicion = 1.0
+		_last_known_position = player.global_position
+		_go_to(alarm.call("guard_spot"))
+	else:
+		_start_chase(player)
+
+
+func _start_chase(player: Node3D, with_sound := true) -> void:
+	if with_sound:
+		Sfx.play_3d_all("ui/error", global_position + Vector3.UP * 2.0, 2.0) # Alerte : il t'a vu !
 	state = State.CHASE
+	if player == null or not is_instance_valid(player):
+		player = _visible_player()
 	target = player
+	if target == null:
+		_start_investigate(_last_known_position)
+		return
 	suspicion = 1.0
 	_state_timer = 0.0
 	_repath_timer = 0.0
@@ -249,7 +293,11 @@ func _start_chase(player: Node3D) -> void:
 
 
 func is_chasing() -> bool:
-	return state == State.CHASE
+	return state == State.CHASE or state == State.RAISE_ALARM
+
+
+func is_raising_alarm() -> bool:
+	return state == State.RAISE_ALARM
 
 
 ## Appelé par un objet de butin qui heurte le garde.
@@ -266,7 +314,7 @@ func take_hit(momentum: float) -> void:
 
 
 func _on_noise(noise_position: Vector3, loudness: float) -> void:
-	if state == State.KNOCKED_OUT or state == State.CHASE:
+	if state == State.KNOCKED_OUT or state == State.CHASE or state == State.RAISE_ALARM:
 		return
 	if global_position.distance_to(noise_position) <= Tuning.GUARD_HEARING_RANGE * loudness:
 		_start_investigate(noise_position)
@@ -285,7 +333,7 @@ func _watch_for_player(delta: float) -> void:
 			speed *= 0.5
 		suspicion += delta * speed / Tuning.GUARD_DETECT_TIME
 		if suspicion >= 1.0:
-			_start_chase(player)
+			_start_alert(player)
 		elif suspicion >= 0.5 and state == State.PATROL:
 			# Il a cru voir quelque chose : il s'approche pour vérifier.
 			_start_investigate(player.global_position)
@@ -410,6 +458,10 @@ func _update_look() -> void:
 		State.CHASE:
 			_cone_material.albedo_color = Color(1.0, 0.15, 0.1, 0.45)
 			_icon.text = "!"
+			_icon.modulate = Color(1.0, 0.2, 0.15)
+		State.RAISE_ALARM:
+			_cone_material.albedo_color = Color(1.0, 0.15, 0.1, 0.45)
+			_icon.text = "!!"
 			_icon.modulate = Color(1.0, 0.2, 0.15)
 		State.KNOCKED_OUT:
 			_icon.text = "zzz"

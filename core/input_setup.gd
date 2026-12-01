@@ -12,6 +12,7 @@ func _ready() -> void:
 	_add_key("sprint", KEY_SHIFT)
 	_add_key("crouch", KEY_CTRL)
 	_add_key("extract", KEY_F)
+	_add_key("interact", KEY_E)
 	_add_key("restart", KEY_ENTER)
 	_add_mouse("grab", MOUSE_BUTTON_LEFT)
 	_add_mouse("throw", MOUSE_BUTTON_RIGHT)

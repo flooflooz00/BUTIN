@@ -26,7 +26,6 @@ var players := {}
 var hud: HudScript
 var menu: MenuScript
 var guards: Array[GuardScript] = []
-var time_left := Tuning.RAID_TIME
 var finished := false
 var _last_tick := -1
 ## L'objet de butin que le joueur regarde (sa valeur s'affiche au-dessus).
@@ -51,6 +50,7 @@ func _ready() -> void:
 		var guard: GuardScript = GuardScript.new()
 		guard.name = "Garde_%d" % i
 		guard.setup(route, players.values())
+		guard.alarm = level.alarm
 		guard.position = route[0]
 		add_child(guard)
 		guard.player_caught.connect(_on_player_caught)
@@ -69,6 +69,9 @@ func _ready() -> void:
 	menu.leave_pressed.connect(_leave)
 
 	multiplayer.peer_disconnected.connect(_on_peer_left)
+	level.alarm.started.connect(_on_alarm_started)
+	level.alarm.disabled.connect(_on_alarm_disabled)
+	level.alarm.police_arrived.connect(func() -> void: _finish(false, "police"))
 
 	# L'écran titre ne s'affiche qu'au lancement du jeu, pas quand on recommence une partie.
 	if Engine.has_meta("skip_title"):
@@ -104,21 +107,53 @@ func _spawn_players() -> void:
 func _process(delta: float) -> void:
 	if finished:
 		return
+	var alarm := level.alarm
 	if Net.is_host():
-		time_left -= delta
-	# Tic-tac pendant les 10 dernières secondes.
-	var seconds := int(ceil(time_left))
-	if seconds <= 10 and seconds != _last_tick and seconds > 0:
+		alarm.host_tick(delta, players.values())
+	# Tic-tac pendant les 10 dernières secondes avant la police.
+	var seconds := int(ceil(alarm.police_left))
+	if alarm.ringing and seconds <= 10 and seconds != _last_tick and seconds > 0:
 		_last_tick = seconds
 		Sfx.play_ui("ui/tick", -4.0)
-	hud.set_timer(time_left)
+	hud.set_timer(alarm.ringing, alarm.police_left if alarm.ringing else alarm.quiet_left)
 	hud.set_secured(level.extraction_zone.secured_value(), _extract_hint())
 	var aimed: Object = null if player.caught else player.get_aimed()
 	hud.set_aimed(aimed)
 	_highlight(aimed)
-	hud.set_alert(not player.caught and guards.any(func(g: GuardScript) -> bool: return g.is_chasing()))
-	if Net.is_host() and time_left <= 0.0:
-		_finish(false, "police")
+	var alert := ""
+	if not player.caught:
+		if guards.any(func(g: GuardScript) -> bool: return g.is_raising_alarm()):
+			alert = "UN GARDE COURT DÉCLENCHER L'ALARME — ASSOMME-LE !"
+		elif guards.any(func(g: GuardScript) -> bool: return g.is_chasing()):
+			alert = "UN GARDE T'A REPÉRÉ — FUIS !"
+	hud.set_alert(alert)
+	hud.set_hint(_alarm_hint())
+
+
+## Le message près du boîtier d'alarme : comment le couper, et où en est le sabotage.
+func _alarm_hint() -> String:
+	var alarm := level.alarm
+	if player.caught or not alarm.armed or alarm.ringing or not alarm.in_sabotage_range(player.global_position):
+		return ""
+	if alarm.sabotage > 0.0:
+		return "Sabotage de l'alarme : %d %%" % int(alarm.sabotage * 100.0)
+	return "Maintiens E pour couper l'alarme (ça fait un peu de bruit)"
+
+
+func _on_alarm_started(reason: String) -> void:
+	var why: String = {
+		"garde": "Un garde a déclenché l'alarme !",
+		"vitre": "La vitre brisée a déclenché l'alarme !",
+		"aube": "Le jour se lève : un voisin appelle la police !",
+	}.get(reason, "L'alarme sonne !")
+	hud.flash("%s
+La police arrive dans %d minutes." % [why, int(Tuning.POLICE_DELAY / 60.0)], Color(1.0, 0.3, 0.25))
+	Sfx.play_ui("ui/glitch", -2.0)
+
+
+func _on_alarm_disabled() -> void:
+	hud.flash("Alarme coupée !
+Les gardes ne pourront plus la déclencher.", Color(0.5, 1.0, 0.5))
 
 
 func _physics_process(_delta: float) -> void:
@@ -366,7 +401,8 @@ func _end_game(success: bool, reason: String, secured: int, details: String) -> 
 		p.set_physics_process(false)
 	for guard in guards:
 		guard.set_physics_process(false)
-	hud.set_alert(false)
+	hud.set_alert("")
+	hud.set_hint("")
 	hud.set_status("")
 	var again := "Entrée : rejouer" if Net.is_host() else "L'hôte peut relancer une partie"
 	hud.show_end(success, secured, reason, details, again)
@@ -391,7 +427,7 @@ func _build_snapshot() -> Array:
 		var p: PlayerScript = players[id]
 		var held_index: int = p.held.get("loot_index") if p.held else -1
 		player_states.append([id, p.net_state(), held_index])
-	return [time_left, loot, guard_states, player_states]
+	return [level.alarm.net_state(), loot, guard_states, player_states]
 
 
 ## Invité : applique l'instantané reçu de l'hôte.
@@ -399,7 +435,7 @@ func _build_snapshot() -> Array:
 func _snapshot(data: Array) -> void:
 	if finished:
 		return
-	time_left = data[0]
+	level.alarm.net_apply(data[0])
 	var items := level.loot_items()
 	var loot: Array = data[1]
 	for i in mini(loot.size(), items.size()):

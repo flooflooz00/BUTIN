@@ -2,7 +2,9 @@
 
 Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous partez avec ce que vous portez… et l'un de vous travaille pour la police.
 
-## État actuel : prototype 0.5 (solo et multijoueur en réseau local)
+## État actuel : prototype 0.6 (solo et multijoueur en réseau local)
+
+- Alarme : au début tout est calme (le jour se lève au bout de 8 minutes). Un garde qui te repère court déclencher le boîtier d'alarme (assomme-le avant !), la baie vitrée brisée aussi. On peut couper l'alarme en restant devant le boîtier (touche E). Quand elle sonne : sirène, lumières rouges, et la police arrive en 3 minutes
 
 - Multijoueur de 2 à 6 joueurs en réseau local (ou sur le même PC) : un joueur héberge, les autres rejoignent avec son adresse IP
   - on voit les autres joueurs : le braqueur BUTIN (cagoule, salopette jaune, bras trop longs qui s'étirent jusqu'à l'objet porté), avec sa couleur et son pseudo
@@ -19,7 +21,7 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
 - Déplacement à la première personne
 - Porter, traîner et lancer le butin (les objets lourds se traînent)
 - Les objets perdent de la valeur quand ils se cognent, et peuvent casser
-- Zone d'extraction derrière la camionnette et compte à rebours de 5 minutes
+- Zone d'extraction derrière la camionnette
 - Deux gardes IA : un dans la maison, un qui fait le tour du jardin
   - ils patrouillent, viennent voir quand ils entendent un bruit, et te poursuivent s'ils te voient
   - leur cône de vision est dessiné au sol (jaune : calme, orange : méfiant, rouge : poursuite)
@@ -52,6 +54,7 @@ L'hôte simule tout (objets, gardes, chrono) et l'envoie aux autres 20 fois par 
 | Espace | Sauter |
 | Clic gauche maintenu | Porter / traîner un objet |
 | Clic droit | Lancer l'objet porté |
+| E (maintenu, devant le boîtier) | Couper l'alarme |
 | F (dans la zone verte) | Partir avec le butin |
 | Échap | Menu pause |
 | Entrée | Rejouer après la fin (l'hôte, en multijoueur) |

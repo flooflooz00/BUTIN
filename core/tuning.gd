@@ -1,8 +1,20 @@
 extends RefCounted
 ## Réglages d'équilibrage partagés. Modifie ces valeurs pour changer les sensations de jeu.
 
-## Durée d'une partie, en secondes (5 minutes pour le prototype).
-const RAID_TIME := 300.0
+# --- Alarme et police -------------------------------------------------------------
+
+## Temps calme avant l'aube (s) : à l'aube, un voisin appelle la police, alarme coupée ou non.
+const QUIET_TIME := 480.0
+## Une fois l'alarme déclenchée, temps avant l'arrivée de la police (s). Le GDD dit 3 minutes.
+const POLICE_DELAY := 180.0
+## Temps à rester devant le boîtier (touche E) pour couper l'alarme (s).
+const SABOTAGE_TIME := 4.0
+## Distance au boîtier pour pouvoir le saboter (m).
+const SABOTAGE_RANGE := 1.8
+## Bruit du sabotage, toutes les secondes (de 0 à 1 : 0.35 s'entend à 5 m).
+const SABOTAGE_NOISE := 0.35
+## Distance au boîtier à laquelle un garde déclenche l'alarme (m).
+const GUARD_ALARM_REACH := 1.0
 
 ## Au-delà de cette masse (kg), un objet ne se soulève plus seul : on le traîne.
 const LIFT_LIMIT := 40.0

@@ -412,6 +412,58 @@ def van(root, w, h, d):
 
 
 # =====================================================================================
+#  Alarme et police
+# =====================================================================================
+
+def alarmPanel(root, w, h, d):
+    """Le boîtier d'alarme, accroché au mur près de l'entrée."""
+    box("Boitier", (w, d, h), (0, 0, h / 2), m("Plastique_gris", (0.80, 0.80, 0.76), roughness=0.5), root, bevel=0.02)
+    box("Ecran", (w * 0.7, 0.01, h * 0.18), (0, -d / 2 - 0.002, h * 0.8), m("Ecran_vert", (0.2, 0.9, 0.4), emission=2.0), root, bevel=0)
+    for row in range(4):
+        for col in range(3):
+            box("Touche", (w * 0.18, 0.015, h * 0.09), (-w * 0.25 + col * w * 0.25, -d / 2 - 0.005, h * 0.58 - row * h * 0.13),
+                m("Touche", GRIS_FONCE), root, bevel=0.004)
+    ball("Voyant", w * 0.07, (w * 0.35, -d / 2 - 0.01, h * 0.93), m("Voyant_rouge", ROUGE, emission=3.0), root)
+    for i, color in enumerate((ROUGE, BLEU_CANARD, JAUNE)):
+        cylinder("Fil", 0.008, h * 0.6, (-w * 0.3 + i * 0.03, d * 0.2, -h * 0.25), m("Fil_%d" % i, color), root, segments=6, bevel=0)
+
+
+def sirenBox(root, w, h, d):
+    """La sirène sur la façade : elle clignote et hurle quand l'alarme sonne."""
+    box("Boitier", (w, d, h), (0, 0, h / 2), m("Sirene_blanc", BLANC, roughness=0.4), root, bevel=0.05)
+    box("Bande", (w * 1.01, d * 1.01, h * 0.2), (0, 0, h * 0.25), m("Sirene_rouge", ROUGE), root, bevel=0.02)
+    cylinder("Feu", w * 0.22, d * 0.4, (0, -d / 2 - 0.02, h * 0.68), m("Feu_sirene", (1.0, 0.25, 0.1), emission=1.0), root,
+             segments=12, rotation=(R(90), 0, 0))
+
+
+def policeCar(root, w, h, d):
+    """La voiture de police qui arrive quand le temps est écoulé."""
+    blanc = m("Police_blanc", BLANC, roughness=0.4)
+    bleu = m("Police_bleu", (0.08, 0.20, 0.65), roughness=0.4)
+    noir = m("Noir", NOIR)
+    vitre = m("Vitre", (0.1, 0.16, 0.26), roughness=0.15, metallic=0.3)
+    wheel_r = 0.33
+    base = 0.25
+    box("Caisse", (w, d, h * 0.42), (0, 0, base + h * 0.21), blanc, root, bevel=0.12)
+    box("Habitacle", (w * 0.88, d * 0.5, h * 0.32), (0, d * 0.05, base + h * 0.42 + h * 0.15), blanc, root, bevel=0.1)
+    box("Bande", (w + 0.01, d * 0.9, 0.16), (0, 0, base + h * 0.25), bleu, root, bevel=0.02)
+    for side in (-1, 1):
+        box("Vitres", (0.03, d * 0.45, h * 0.2), (side * w * 0.44, d * 0.05, base + h * 0.58), vitre, root, bevel=0.01)
+        text("Police", "POLICE", 0.24, (side * (w / 2 + 0.006), -d * 0.05, base + h * 0.25), m("Texte_blanc", BLANC), root,
+             rotation=(R(90), 0, R(90) * side), extrude=0.005)
+        for y in (-d / 2 + 0.7, d / 2 - 0.75):
+            cylinder("Roue", wheel_r, 0.26, (side * (w / 2 - 0.12), y, wheel_r), noir, root, segments=14, rotation=(0, R(90), 0))
+    box("Pare_brise", (w * 0.8, 0.05, h * 0.25), (0, -d * 0.2, base + h * 0.58), vitre, root, bevel=0.02, rotation=(R(-30), 0, 0))
+    box("Lunette", (w * 0.8, 0.05, h * 0.22), (0, d * 0.3, base + h * 0.58), vitre, root, bevel=0.02, rotation=(R(30), 0, 0))
+    # Gyrophares : Godot les fait clignoter (le bleu et le rouge s'allument chacun leur tour).
+    box("Rampe", (w * 0.6, 0.25, 0.08), (0, d * 0.05, h - 0.06), noir, root, bevel=0.02)
+    box("Gyro_bleu", (w * 0.25, 0.22, 0.1), (-w * 0.15, d * 0.05, h - 0.02), m("Gyro_bleu", (0.1, 0.3, 1.0), emission=2.0), root, bevel=0.03)
+    box("Gyro_rouge", (w * 0.25, 0.22, 0.1), (w * 0.15, d * 0.05, h - 0.02), m("Gyro_rouge", (1.0, 0.1, 0.1), emission=2.0), root, bevel=0.03)
+    for side in (-1, 1):
+        box("Phare", (0.3, 0.05, 0.12), (side * (w / 2 - 0.3), -d / 2 - 0.01, base + h * 0.3), m("Phare", CREME, emission=3.0), root, bevel=0.02)
+
+
+# =====================================================================================
 #  Butin (mis à la taille de l'objet par Godot)
 # =====================================================================================
 
@@ -536,6 +588,7 @@ PROPS = {
     "rugRectangle": (3.45, 0.02, 2.02), "rugRound": (2.02, 0.02, 2.02), "tableCloth": (1.85, 0.72, 0.98),
     "tableCoffee": (1.45, 0.51, 0.88), "tree_default": (3.96, 8.97, 3.43), "tree_detailed": (4.45, 7.0, 4.0),
     "tree_fat": (3.96, 6.04, 3.43), "tree_oak": (3.36, 6.44, 3.88), "van": (2.1, 1.89, 3.85),
+    "alarmPanel": (0.32, 0.42, 0.08), "sirenBox": (0.45, 0.45, 0.22), "policeCar": (1.9, 1.55, 4.3),
 }
 LOOT = {
     "piano": (1.6, 1.1, 1.8), "safe": (0.8, 0.8, 0.8), "painting": (1.0, 0.8, 0.08), "vase": (0.4, 0.6, 0.4),

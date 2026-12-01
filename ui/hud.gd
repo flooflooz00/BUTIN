@@ -9,6 +9,11 @@ var alert_label: Label
 var details_label: Label
 ## Message du moment (spectateur…), en bas au-dessus de l'aide.
 var status_label: Label
+## Conseil sous le viseur (couper l'alarme…).
+var hint_label: Label
+## Grande annonce au milieu de l'écran (l'alarme sonne…), qui s'efface toute seule.
+var flash_label: Label
+var _flash_tween: Tween
 
 
 func _ready() -> void:
@@ -18,24 +23,50 @@ func _ready() -> void:
 	crosshair.text = "+"
 	aim_label = _make_label(0.5, 30.0, HORIZONTAL_ALIGNMENT_CENTER, 20)
 	var help := _make_label(1.0, -40.0, HORIZONTAL_ALIGNMENT_CENTER, 15)
-	help.text = "ZQSD : bouger · Maj : courir · Ctrl : se baisser · Clic gauche maintenu : porter · Clic droit : lancer · F dans la zone verte : partir · Échap : menu"
+	help.text = "ZQSD : bouger · Maj : courir · Ctrl : se baisser · Clic gauche maintenu : porter · Clic droit : lancer · E : couper l'alarme · F dans la zone verte : partir · Échap : menu"
 	end_label = _make_label(0.5, -80.0, HORIZONTAL_ALIGNMENT_CENTER, 40)
 	end_label.visible = false
 	details_label = _make_label(0.5, 60.0, HORIZONTAL_ALIGNMENT_CENTER, 22)
 	details_label.offset_bottom = 340.0
 	details_label.visible = false
 	alert_label = _make_label(0.0, 70.0, HORIZONTAL_ALIGNMENT_CENTER, 30)
-	alert_label.text = "UN GARDE T'A REPÉRÉ — FUIS !"
 	alert_label.modulate = Color(1.0, 0.3, 0.25)
 	alert_label.visible = false
 	status_label = _make_label(1.0, -90.0, HORIZONTAL_ALIGNMENT_CENTER, 22)
 	status_label.modulate = Color(1.0, 0.85, 0.3)
+	hint_label = _make_label(0.5, 110.0, HORIZONTAL_ALIGNMENT_CENTER, 20)
+	hint_label.modulate = Color(0.6, 1.0, 0.7)
+	flash_label = _make_label(0.0, 130.0, HORIZONTAL_ALIGNMENT_CENTER, 30)
+	flash_label.offset_bottom = 230.0
+	flash_label.visible = false
 
 
-func set_timer(seconds_left: float) -> void:
+## alarm : vrai quand l'alarme sonne (le temps est alors celui avant la police),
+## faux quand tout est calme (le temps est alors celui avant l'aube).
+func set_timer(alarm: bool, seconds_left: float) -> void:
 	var s := maxi(0, int(ceil(seconds_left)))
-	timer_label.text = "Police dans %d:%02d" % [s / 60, s % 60]
-	timer_label.modulate = Color(1, 0.35, 0.3) if s <= 60 else Color.WHITE
+	if alarm:
+		timer_label.text = "ALARME ! Police dans %d:%02d" % [s / 60, s % 60]
+		timer_label.modulate = Color(1, 0.35, 0.3)
+	else:
+		timer_label.text = "Tout est calme · le jour se lève dans %d:%02d" % [s / 60, s % 60]
+		timer_label.modulate = Color(0.8, 0.85, 1.0)
+
+
+func set_hint(text: String) -> void:
+	hint_label.text = text
+
+
+## Grande annonce qui reste quelques secondes, puis s'efface.
+func flash(text: String, color: Color) -> void:
+	flash_label.text = text
+	flash_label.modulate = color
+	flash_label.visible = true
+	if _flash_tween:
+		_flash_tween.kill()
+	_flash_tween = create_tween()
+	_flash_tween.tween_interval(3.5)
+	_flash_tween.tween_property(flash_label, "modulate:a", 0.0, 1.0)
 
 
 ## hint : « Appuie sur F pour partir », « Attends tes coéquipiers… », ou rien.
@@ -56,8 +87,10 @@ func set_aimed(target: Object) -> void:
 		aim_label.text = ""
 
 
-func set_alert(chased: bool) -> void:
-	alert_label.visible = chased
+## text : le message d'alerte (un garde t'a repéré…), ou "" pour le cacher.
+func set_alert(text: String) -> void:
+	alert_label.text = text
+	alert_label.visible = text != ""
 
 
 ## details : le détail du butin emporté et de l'argent perdu (une ligne par élément).
