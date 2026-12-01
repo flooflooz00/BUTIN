@@ -15,6 +15,7 @@ const MenuScript := preload("res://ui/menu.gd")
 const GuardScript := preload("res://ai/guard.gd")
 const DogScript := preload("res://ai/dog.gd")
 const PostFxScript := preload("res://core/post_fx.gd")
+const MusicScript := preload("res://core/music.gd")
 
 ## Nombre d'images physiques entre deux envois réseau (60 / 3 = 20 envois par seconde).
 const NET_SEND_EVERY := 3
@@ -29,6 +30,7 @@ var menu: MenuScript
 var guards: Array[GuardScript] = []
 ## Le chien de garde.
 var dog: DogScript
+var music: MusicScript
 var finished := false
 var _last_tick := -1
 ## L'objet de butin que le joueur regarde (sa valeur s'affiche au-dessus).
@@ -71,6 +73,11 @@ func _ready() -> void:
 
 	# Le filtre « style BUTIN » (contours de bande dessinée).
 	add_child(PostFxScript.new())
+	# La musique de braquage (elle s'emballe quand l'alarme sonne).
+	music = MusicScript.new()
+	music.name = "Musique"
+	add_child(music)
+	music.add_to_group(&"musique")
 
 	menu = MenuScript.new()
 	add_child(menu)
@@ -120,6 +127,7 @@ func _process(delta: float) -> void:
 	var alarm := level.alarm
 	if Net.is_host():
 		alarm.host_tick(delta, players.values())
+	music.intense = alarm.ringing
 	# Tic-tac pendant les 10 dernières secondes avant la police.
 	var seconds := int(ceil(alarm.police_left))
 	if alarm.ringing and seconds <= 10 and seconds != _last_tick and seconds > 0:

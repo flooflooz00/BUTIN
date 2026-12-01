@@ -18,6 +18,7 @@ Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous pa
 - La valeur de l'objet visé s'affiche au-dessus de lui ; l'argent perdu s'envole en rouge quand un objet s'abîme ; résumé du butin en fin de partie
 - Graphismes 100 % originaux au style BUTIN : personnages, meubles, végétation, camionnette et butin faits dans Blender par script, contours de bande dessinée (désactivables dans le menu), nuit bleutée dehors et lumière chaude dedans
 - En portant un objet, on voit ses propres bras trop longs s'étirer jusqu'à lui
+- Musique de braquage funk composée et jouée par le jeu lui-même (aucun fichier audio) : feutrée au calme, elle s'emballe quand l'alarme sonne ; volume réglable dans le menu
 - Sons : pas selon le sol (parquet, herbe, béton), chocs selon la matière (verre, métal, bois, plastique), casse, gardes qu'on entend arriver, « ? » et alerte, tic-tac des 10 dernières secondes
 - Déplacement à la première personne
 - Porter, traîner et lancer le butin (les objets lourds se traînent)

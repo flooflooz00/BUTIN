@@ -88,6 +88,7 @@ func _ready() -> void:
 
 	# Réglages, sauvegardés dès qu'on les change.
 	box.add_child(_slider("Volume", Settings.volume, 0.0, 1.0, _on_volume_changed))
+	box.add_child(_slider("Musique", Settings.music_volume, 0.0, 1.0, _on_music_changed))
 	box.add_child(_slider("Sensibilité de la souris", Settings.mouse_sensitivity, 0.3, 2.5, _on_sensitivity_changed))
 	var outlines := CheckBox.new()
 	outlines.text = "Contours style BUTIN"
@@ -215,6 +216,13 @@ func _on_volume_changed(value: float) -> void:
 	Settings.volume = value
 	Settings.apply()
 	Settings.save()
+
+
+func _on_music_changed(value: float) -> void:
+	Settings.music_volume = value
+	Settings.save()
+	for music in get_tree().get_nodes_in_group(&"musique"):
+		music.call("apply_volume")
 
 
 func _on_sensitivity_changed(value: float) -> void:

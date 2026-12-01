@@ -6,6 +6,8 @@ const SAVE_PATH := "user://reglages.cfg"
 
 ## Volume général, de 0.0 (muet) à 1.0 (maximum).
 var volume := 0.8
+## Volume de la musique, de 0.0 (coupée) à 1.0.
+var music_volume := 0.6
 ## Multiplicateur de la sensibilité de la souris (1.0 = normal).
 var mouse_sensitivity := 1.0
 ## Contours de bande dessinée autour des formes (le style BUTIN).
@@ -22,6 +24,7 @@ func _ready() -> void:
 		volume = float(file.get_value("audio", "volume", volume))
 		mouse_sensitivity = float(file.get_value("controles", "sensibilite_souris", mouse_sensitivity))
 		outlines = bool(file.get_value("graphismes", "contours", outlines))
+		music_volume = float(file.get_value("audio", "musique", music_volume))
 		player_name = str(file.get_value("multijoueur", "pseudo", player_name))
 		join_address = str(file.get_value("multijoueur", "adresse", join_address))
 	apply()
@@ -38,6 +41,7 @@ func save() -> void:
 	file.set_value("audio", "volume", volume)
 	file.set_value("controles", "sensibilite_souris", mouse_sensitivity)
 	file.set_value("graphismes", "contours", outlines)
+	file.set_value("audio", "musique", music_volume)
 	file.set_value("multijoueur", "pseudo", player_name)
 	file.set_value("multijoueur", "adresse", join_address)
 	file.save(SAVE_PATH)
