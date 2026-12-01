@@ -53,8 +53,9 @@ func setup(p_main: Node) -> void:
 
 # --- Début de partie : objectif et rôles (hôte) ---------------------------------------
 
-func host_start() -> void:
-	objective = int(round(randi_range(Tuning.OBJECTIVE_MIN, Tuning.OBJECTIVE_MAX) / 500.0)) * 500
+## objective_range : [minimum, maximum] de l'objectif, selon le contrat.
+func host_start(objective_range: Array = [Tuning.OBJECTIVE_MIN, Tuning.OBJECTIVE_MAX]) -> void:
+	objective = int(round(randi_range(objective_range[0], objective_range[1]) / 500.0)) * 500
 	var ids: Array = Net.player_ids()
 	var minimum: int = Engine.get_meta("balance_min", Tuning.BALANCE_MIN_PLAYERS)
 	with_balance = ids.size() >= minimum

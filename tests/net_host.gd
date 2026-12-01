@@ -7,11 +7,12 @@ var frame := 0
 var g := -1        # images depuis le début de la partie en cours
 var games := 0     # nombre de parties lancées
 var started := false
+var relaunch_at := -1
 
 func _initialize() -> void:
 	root.get_node("Profil").use_path("user://profil_test.cfg") # Jamais le vrai magot du joueur.
 	net = root.get_node("Net")
-	main = load("res://scenes/main.tscn").instantiate()
+	main = load("res://scenes/planque.tscn").instantiate()
 	root.add_child(main)
 	current_scene = main
 
@@ -26,13 +27,20 @@ func _physics_process(_delta: float) -> bool:
 	if not started and net.players.size() >= 2:
 		started = true
 		print("[HOTE] salon : ", net.players.values())
-		net.start_game()
-	# Détecte le rechargement de la scène (nouvelle partie).
+		net.start_heist()
+	# Détecte le changement de scène : un casse (Main) ou le retour à la planque.
 	if current_scene != null and current_scene != main:
 		main = current_scene
-		games += 1
-		g = 0
-		print("[HOTE] partie %d chargee" % games)
+		if main.name == "Main":
+			games += 1
+			g = 0
+			print("[HOTE] partie %d chargee" % games)
+		else:
+			g = -1
+			print("[HOTE] retour a la planque")
+			relaunch_at = frame + 60
+	if frame == relaunch_at:
+		net.start_heist() # La bande repart pour un deuxième casse.
 	if g < 0:
 		return frame > 3000
 	g += 1

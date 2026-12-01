@@ -1,16 +1,10 @@
-extends Node3D
+extends "res://levels/level_base.gd"
 ## « La villa du notaire ».
 ## Tout est construit par le code pour pouvoir modifier la carte facilement :
 ## les murs, sols et toit sont des blocs, les meubles, la végétation et le butin des modèles BUTIN faits dans Blender (tools/blender/).
 ## Plan : maison de 16 x 12 m centrée sur l'origine, porte d'entrée au sud,
 ## bureau fermé au nord-ouest, cuisine au nord-est, salon au sud-est, camionnette garée au sud.
 
-const LootScript := preload("res://loot/loot_item.gd")
-const ZoneScript := preload("res://core/extraction_zone.gd")
-const Props := preload("res://levels/props.gd")
-const Tuning := preload("res://core/tuning.gd")
-const GlassScript := preload("res://levels/breakable_glass.gd")
-const AlarmScript := preload("res://core/alarm.gd")
 
 const WALL_HEIGHT := 3.0
 const WALL_THICKNESS := 0.2
@@ -30,7 +24,6 @@ const COLOR_PARQUET := Color(0.54, 0.35, 0.24)
 const COLOR_LAWN := Color(0.16, 0.27, 0.17)
 const COLOR_ASPHALT := Color(0.13, 0.13, 0.16)
 const COLOR_WINDOW_LIT := Color(1.0, 0.62, 0.28)
-const COLOR_LAMP := Color(1.0, 0.78, 0.5)
 
 ## Matière de chaque objet de butin : elle choisit le bruit qu'il fait en se cognant.
 const LOOT_MATERIALS := {
@@ -41,22 +34,24 @@ const LOOT_MATERIALS := {
 	"Console de jeu": "plastic", "Ordinateur portable": "plastic",
 }
 
-var player_spawn := Vector3(0.0, 0.1, 9.0)
-var player_spawn_yaw := 0.0 # Regarde vers le nord, donc vers la maison.
-var extraction_zone: ZoneScript
-## Là où il faut se tenir (derrière le fourgon de sécurité) pour libérer un coéquipier attrapé.
-var security_van_door := Vector3.ZERO
-## L'alarme : boîtier près de l'entrée, sirène sur la façade.
-var alarm: AlarmScript
+
+
+func _init() -> void:
+	player_spawn = Vector3(0.0, 0.1, 9.0)
+	player_spawn_yaw = 0.0 # Regarde vers le nord, donc vers la maison.
+	loot_materials = LOOT_MATERIALS
+	# Les points du jardin entre lesquels le chien se promène : les côtés et l'arrière de la maison.
+	# Il garde ainsi la baie vitrée (ouest) et la porte de derrière (est) ; le devant, par où
+	# arrivent les braqueurs, reste l'approche discrète.
+	dog_roam_points.assign([
+		Vector3(10.0, 0.1, -12.0), Vector3(13.0, 0.1, -3.0), Vector3(13.0, 0.1, 4.0), Vector3(-13.0, 0.1, 4.0),
+		Vector3(-13.0, 0.1, -3.0), Vector3(-10.0, 0.1, -12.0), Vector3(0.0, 0.1, -11.0),
+	])
+	guard_routes = VILLA_GUARD_ROUTES
+
+
 ## Routes de patrouille des gardes : une liste de points par garde, parcourue en aller-retour.
-## Les points du jardin entre lesquels le chien se promène : les côtés et l'arrière de la maison.
-## Il garde ainsi la baie vitrée (ouest) et la porte de derrière (est) ; le devant, par où
-## arrivent les braqueurs, reste l'approche discrète.
-var dog_roam_points: Array[Vector3] = [
-	Vector3(10.0, 0.1, -12.0), Vector3(13.0, 0.1, -3.0), Vector3(13.0, 0.1, 4.0), Vector3(-13.0, 0.1, 4.0),
-	Vector3(-13.0, 0.1, -3.0), Vector3(-10.0, 0.1, -12.0), Vector3(0.0, 0.1, -11.0),
-]
-var guard_routes: Array = [
+const VILLA_GUARD_ROUTES := [
 	# Garde de l'intérieur : salon, cuisine, puis le bureau du notaire.
 	[Vector3(5.0, 0.1, 4.0), Vector3(5.0, 0.1, -4.1), Vector3(-3.25, 0.1, 0.5), Vector3(-5.5, 0.1, -3.0)],
 	# Garde de l'extérieur : fait le tour par l'arrière de la maison.
@@ -131,43 +126,7 @@ func _build_environment() -> void:
 		_light(Vector3(pos.x, FLOOR2 + WALL_HEIGHT - 0.6, pos.z), 1.3, 7.0, false)
 
 
-func _light(pos: Vector3, energy: float, light_range: float, shadows: bool) -> void:
-	var light := OmniLight3D.new()
-	light.position = pos
-	light.light_color = COLOR_LAMP
-	light.light_energy = energy
-	light.omni_range = light_range
-	light.shadow_enabled = shadows
-	add_child(light)
-
-
 # --- Blocs de construction ------------------------------------------------------
-
-func _block(size: Vector3, pos: Vector3, color: Color, roughness := 0.9, solid := true) -> Node3D:
-	var root: Node3D
-	if solid:
-		root = StaticBody3D.new()
-	else:
-		root = Node3D.new()
-	root.position = pos
-	var mesh := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = size
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = roughness
-	box.material = mat
-	mesh.mesh = box
-	root.add_child(mesh)
-	if solid:
-		var col := CollisionShape3D.new()
-		var shape := BoxShape3D.new()
-		shape.size = size
-		col.shape = shape
-		root.add_child(col)
-	add_child(root)
-	return root
-
 
 func _wall(size_xz: Vector2, center_xz: Vector2) -> void:
 	_block(Vector3(size_xz.x, WALL_HEIGHT, size_xz.y), Vector3(center_xz.x, WALL_HEIGHT / 2.0, center_xz.y), COLOR_WALL)
@@ -382,30 +341,15 @@ func _build_windows() -> void:
 		_glow(night, Color(0.12, 0.18, 0.38), 0.4)
 
 
-func _glow(node: Node3D, color: Color, energy: float) -> void:
-	var mesh := node.get_child(0) as MeshInstance3D
-	var mat := (mesh.mesh as BoxMesh).material as StandardMaterial3D
-	mat.emission_enabled = true
-	mat.emission = color
-	mat.emission_energy_multiplier = energy
-
-
 # --- Alarme ---------------------------------------------------------------------
 
 func _build_alarm() -> void:
-	alarm = AlarmScript.new()
-	alarm.name = "Alarme"
-	add_child(alarm)
 	# Le boîtier à droite de la porte d'entrée (côté intérieur), la sirène sur la façade.
-	alarm.setup(Vector3(1.85, 1.25, 6.0 - WALL_THICKNESS / 2.0 - 0.04), 180.0,
+	_place_alarm(Vector3(1.85, 1.25, 6.0 - WALL_THICKNESS / 2.0 - 0.04), 180.0,
 		Vector3(4.25, 2.35, 6.0 + WALL_THICKNESS / 2.0 + 0.11))
 
 
 # --- Meubles --------------------------------------------------------------------
-
-func _furniture(model: String, x: float, z: float, yaw := 0.0, y := 0.05, solid := true) -> Node3D:
-	return Props.place(self, "butin_props/" + model, Vector3(x, y, z), yaw, 1.0, solid)
-
 
 func _build_furniture() -> void:
 	# Bureau du notaire (nord-ouest).
@@ -479,10 +423,6 @@ func _build_furniture() -> void:
 
 # --- Jardin -----------------------------------------------------------------------
 
-func _nature(model: String, x: float, z: float, yaw := 0.0, collision := Vector3.ONE, solid := true) -> void:
-	Props.place(self, "butin_props/" + model, Vector3(x, 0.0, z), yaw, 1.0, solid, collision)
-
-
 func _build_garden() -> void:
 	# Arbres autour de la propriété (collision réduite au tronc).
 	var trunk := Vector3(0.15, 1.0, 0.15)
@@ -541,65 +481,10 @@ func _spawn_loot() -> void:
 	_loot("Guitare de collection", 1800, 4.0, Vector3(0.42, 1.05, 0.14), 1.3, Color(0.78, 0.16, 0.12), Vector3(-6.0, FLOOR2 + 0.55, -5.7), 0.0, "guitar")
 
 
-func _loot(item_name: String, value: int, mass: float, size: Vector3, fragility: float, color: Color, pos: Vector3,
-		yaw_degrees := 0.0, model := "") -> void:
-	var visual: Node3D = null
-	if model != "":
-		visual = Props.fitted("butin_loot/" + model, size)
-	var item: LootScript = LootScript.new()
-	# Nom et numéro fixes : le réseau désigne les objets par leur nom ou leur numéro.
-	item.loot_index = loot_items().size()
-	item.name = "Butin_%d" % item.loot_index
-	item.setup(item_name, value, mass, size, fragility, color, visual)
-	item.sound_material = LOOT_MATERIALS.get(item_name, "soft")
-	item.position = pos
-	item.rotation_degrees.y = yaw_degrees
-	add_child(item)
-
-
 # --- Camionnette et zone d'extraction ---------------------------------------------
 
 func _build_van() -> void:
-	Props.place(self, "butin_props/van", Vector3(0.0, 0.04, 16.0), 0.0, 1.0)
-	# Le fourgon de la société de sécurité, garé dans la rue : les braqueurs attrapés y sont
-	# enfermés, et leurs coéquipiers peuvent les libérer par les portes arrière.
-	Props.place(self, "butin_props/securityVan", Vector3(14.0, 0.04, 21.0), 90.0, 1.0)
-	security_van_door = Vector3(14.0 - 1.925 - 0.6, 0.1, 21.0)
-	extraction_zone = ZoneScript.new()
-	# Avec la camionnette plus grande (achetée à la planque), la zone de chargement s'élargit.
-	if Net.team_has("camionnette"):
-		extraction_zone.setup(Tuning.BIG_VAN_ZONE)
-		extraction_zone.position = Vector3(0.0, 1.0, 12.0)
-	else:
-		extraction_zone.setup(Vector3(4.0, 2.0, 3.0))
-		extraction_zone.position = Vector3(0.0, 1.0, 12.25)
-	add_child(extraction_zone)
-
+	_place_getaway(Vector3(0.0, 0.04, 16.0), Vector3(0.0, 1.0, 12.25), Vector3(14.0, 0.04, 21.0))
 
 # --- Navigation des gardes -------------------------------------------------------
 
-## Calcule la carte des zones où les gardes peuvent marcher, à partir des blocs du décor.
-## Les gardes s'en servent pour contourner les murs et les meubles.
-func _build_navigation() -> void:
-	var nav := NavigationMesh.new()
-	# La carte est découpée en cases de 0,25 m : ces valeurs doivent en être des multiples.
-	nav.agent_radius = 0.5
-	# Plus petit que le vrai garde (1,8 m), sinon les cases arrondies rendent la porte d'entrée
-	# (2,2 m) trop basse et les gardes ne sortent plus de la maison.
-	nav.agent_height = 1.5
-	nav.agent_max_climb = 0.25
-	# On ne lit que les blocs fixes (StaticBody3D) : le butin qui bouge n'est pas un mur.
-	nav.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
-	nav.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
-	nav.geometry_source_group_name = &"navigation_source"
-	add_to_group(&"navigation_source")
-
-	var region := NavigationRegion3D.new()
-	region.navigation_mesh = nav
-	add_child(region)
-	region.bake_navigation_mesh(false) # false = tout de suite, sans attendre.
-
-
-## Tous les objets de butin de la carte.
-func loot_items() -> Array:
-	return get_children().filter(func(c: Node) -> bool: return c.has_method("current_value"))

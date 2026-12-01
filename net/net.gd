@@ -8,7 +8,11 @@ extends Node
 ## Les autres joueurs déplacent seulement leur propre personnage et reçoivent le reste.
 ## En solo, Godot nous considère comme l'hôte : le même code marche dans les deux cas.
 
+const Contracts := preload("res://core/contracts.gd")
+
 signal players_changed
+## Le contrat choisi au tableau de la planque a changé.
+signal contract_changed
 ## Le salon a un message à afficher (erreur de connexion, hôte parti…).
 signal status_changed(text: String)
 
@@ -21,6 +25,10 @@ var players := {}
 var in_game := false
 ## Pseudo du joueur sur cet ordinateur.
 var my_name := "Joueur"
+## Le contrat choisi au tableau de la planque (voir core/contracts.gd).
+var contract_id := "villa"
+const PLANQUE_SCENE := "res://scenes/planque.tscn"
+const HEIST_SCENE := "res://scenes/main.tscn"
 ## L'équipement acheté à la planque par chaque joueur : identifiant réseau -> liste.
 var equipment := {}
 
@@ -115,33 +123,77 @@ func leave() -> void:
 	players_changed.emit()
 
 
-## L'hôte lance la partie pour tout le monde.
-func start_game() -> void:
+## L'hôte (ou le joueur seul) choisit le prochain contrat, au tableau de la planque.
+func set_contract(id: String) -> void:
 	if not is_host():
 		return
-	in_game = true
-	(multiplayer.multiplayer_peer as ENetMultiplayerPeer).refuse_new_connections = true
-	_load_game.rpc()
-
-
-## L'hôte relance une partie (après une fin de partie).
-func restart_game() -> void:
-	if is_host():
-		_load_game.rpc()
+	if is_online():
+		_set_contract.rpc(id)
+	else:
+		_set_contract(id)
 
 
 @rpc("authority", "call_local", "reliable")
-func _load_game() -> void:
+func _set_contract(id: String) -> void:
+	contract_id = id
+	contract_changed.emit()
+
+
+## L'hôte lance le casse pour tout le monde (il paie l'entrée si le contrat est payant).
+## Renvoie faux si son magot ne suffit pas.
+func start_heist() -> bool:
+	if not is_host():
+		return false
+	var fee := int(Contracts.find(contract_id)["fee"])
+	if Profil.money < fee:
+		return false
+	if fee > 0:
+		Profil.money -= fee
+		Profil.save()
 	in_game = true
-	Engine.set_meta("skip_title", true)
+	if is_online():
+		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).refuse_new_connections = true
+		_load_heist.rpc(contract_id)
+	else:
+		_load_heist(contract_id)
+	return true
+
+
+@rpc("authority", "call_local", "reliable")
+func _load_heist(id: String) -> void:
+	contract_id = id
+	in_game = true
+	_change_scene(HEIST_SCENE)
+
+
+## Retour à la planque pour tout le monde (après un casse, ou en abandonnant).
+func go_to_planque() -> void:
+	if not is_host():
+		return
+	in_game = false
+	if is_online():
+		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).refuse_new_connections = false
+		_load_planque.rpc()
+	else:
+		_load_planque()
+
+
+@rpc("authority", "call_local", "reliable")
+func _load_planque() -> void:
+	in_game = false
+	_change_scene(PLANQUE_SCENE)
+
+
+func _change_scene(path: String) -> void:
+	Engine.set_meta("skip_title", true) # Pas d'écran titre en revenant.
 	get_tree().paused = false
-	get_tree().reload_current_scene()
+	get_tree().change_scene_to_file(path)
 
 
 # --- Salon : qui est là ----------------------------------------------------------
 
 func _on_connected() -> void:
-	status_changed.emit("Connecté ! En attente du lancement par l'hôte…")
+	status_changed.emit("Connecté ! Direction la planque…")
 	_register.rpc_id(1, my_name, Profil.owned)
 
 
@@ -153,14 +205,11 @@ func _on_connection_failed() -> void:
 func _on_server_disconnected() -> void:
 	var was_in_game := in_game
 	leave()
-	if was_in_game:
-		# Retour à l'écran titre.
-		Engine.remove_meta("skip_title")
-		Engine.set_meta("net_message", "L'hôte a quitté la partie.")
-		get_tree().paused = false
-		get_tree().reload_current_scene()
-	else:
-		status_changed.emit("L'hôte a fermé le salon.")
+	# Retour à sa propre planque, avec l'écran titre et un message.
+	Engine.remove_meta("skip_title")
+	Engine.set_meta("net_message", "L'hôte a quitté la partie." if was_in_game else "L'hôte a fermé la planque.")
+	get_tree().paused = false
+	get_tree().change_scene_to_file(PLANQUE_SCENE)
 
 
 func _on_peer_connected(_id: int) -> void:
@@ -189,6 +238,9 @@ func _register(player_name: String, gear: Array) -> void:
 	equipment[id] = gear
 	_set_players.rpc(players, equipment)
 	players_changed.emit()
+	# Le nouveau venu rejoint la bande à la planque, avec le contrat déjà choisi.
+	_set_contract.rpc_id(id, contract_id)
+	_load_planque.rpc_id(id)
 
 
 @rpc("authority", "call_remote", "reliable")

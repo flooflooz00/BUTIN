@@ -16,12 +16,19 @@ New-Item -ItemType Directory -Force $sortie | Out-Null
 $resume = @()
 
 $tests = @("smoke_test", "guard_test", "crouch_test", "sound_test", "features_test", "piano_test",
-           "alarm_test", "bag_test", "dog_test", "upstairs_test", "planque_test")
+           "alarm_test", "bag_test", "dog_test", "upstairs_test", "planque_test", "planque_flow_test", "bijouterie_test")
 foreach ($t in $tests) {
     $log = Join-Path $sortie "$t.txt"
-    & $Godot --headless --path $projet -s "res://tests/$t.gd" *> $log
+    # Chaque test a 4 minutes au maximum : au-delà, il est bloqué et on l'arrête.
+    $process = Start-Process $Godot -ArgumentList "--headless", "--path", "`"$projet`"", "-s", "res://tests/$t.gd" `
+        -RedirectStandardOutput $log -RedirectStandardError "$log.err" -PassThru -NoNewWindow
+    $fini = $process.WaitForExit(240000)
+    if (-not $fini) { $process.Kill() }
+    Get-Content "$log.err" | Add-Content $log
+    Remove-Item "$log.err"
     $erreurs = (Select-String -Path $log -Pattern "SCRIPT ERROR|SHADER ERROR").Count
-    $resume += "{0,-16} {1}" -f $t, $(if ($erreurs -eq 0) { "OK" } else { "$erreurs erreur(s), voir $log" })
+    $etat = if (-not $fini) { "BLOQUÉ (arrêté au bout de 4 min), voir $log" } elseif ($erreurs -eq 0) { "OK" } else { "$erreurs erreur(s), voir $log" }
+    $resume += "{0,-18} {1}" -f $t, $etat
 }
 
 # Tests réseau : un hôte et un invité sur ce même ordinateur.

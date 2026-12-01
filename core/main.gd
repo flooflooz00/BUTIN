@@ -8,7 +8,8 @@ extends Node3D
 ## En solo, on est son propre hôte : le même code sert dans les deux cas.
 
 const Tuning := preload("res://core/tuning.gd")
-const LevelScript := preload("res://levels/villa_greybox.gd")
+const Contracts := preload("res://core/contracts.gd")
+const LevelBase := preload("res://levels/level_base.gd")
 const PlayerScript := preload("res://player/player.gd")
 const HudScript := preload("res://ui/hud.gd")
 const MenuScript := preload("res://ui/menu.gd")
@@ -21,7 +22,10 @@ const RolesScript := preload("res://roles/roles.gd")
 ## Nombre d'images physiques entre deux envois réseau (60 / 3 = 20 envois par seconde).
 const NET_SEND_EVERY := 3
 
-var level: LevelScript
+## La carte du contrat en cours (villa, bijouterie…), construite par code.
+var level: LevelBase
+## Le contrat en cours (voir core/contracts.gd).
+var contract: Dictionary
 ## Le joueur de cet ordinateur.
 var player: PlayerScript
 ## Tous les joueurs de la partie : identifiant réseau -> joueur.
@@ -51,9 +55,12 @@ var _rescue_noise_timer := 0.0
 
 
 func _ready() -> void:
-	level = LevelScript.new()
-	level.name = "Villa" # Nom fixe : le réseau désigne les objets par leur chemin.
+	contract = Contracts.find(Net.contract_id)
+	level = (load(contract["level"]) as GDScript).new()
+	level.name = "Niveau" # Nom fixe : le réseau désigne les objets par leur chemin.
 	add_child(level)
+	level.alarm.quiet_left = contract["quiet"]
+	level.alarm.police_delay = contract["police"]
 
 	_spawn_players()
 
@@ -69,12 +76,15 @@ func _ready() -> void:
 		guard.player_caught.connect(_on_player_caught)
 		guards.append(guard)
 
-	dog = DogScript.new()
-	dog.name = "Chien"
-	dog.setup(level.dog_roam_points, players.values())
-	dog.position = level.dog_roam_points[0]
-	add_child(dog)
-	dog.bit.connect(_on_dog_bite)
+	# Le chien de garde, si la carte en a un.
+	var roam := level.dog_roam_points
+	if not roam.is_empty():
+		dog = DogScript.new()
+		dog.name = "Chien"
+		dog.setup(roam, players.values())
+		dog.position = roam[0]
+		add_child(dog)
+		dog.bit.connect(_on_dog_bite)
 
 	hud = HudScript.new()
 	add_child(hud)
@@ -86,7 +96,7 @@ func _ready() -> void:
 	add_child(roles)
 	roles.vote_finished.connect(func(lines: PackedStringArray) -> void: _finish(true, "", lines))
 	if Net.is_host():
-		roles.host_start()
+		roles.host_start(contract["objective"])
 
 	# La musique de braquage (elle s'emballe quand l'alarme sonne).
 	music = MusicScript.new()
@@ -105,13 +115,10 @@ func _ready() -> void:
 	level.alarm.disabled.connect(_on_alarm_disabled)
 	level.alarm.police_arrived.connect(func() -> void: _finish(false, "police"))
 
-	# L'écran titre ne s'affiche qu'au lancement du jeu, pas quand on recommence une partie.
-	if Engine.has_meta("skip_title"):
-		menu.close()
-		_on_play()
-	else:
-		hud.visible = false # Pas d'interface de jeu derrière l'écran titre.
-		menu.show_title()
+	# L'écran titre est à la planque : ici, on est directement dans le casse.
+	menu.close()
+	_on_play()
+	hud.flash(contract["name"], Color(1.0, 0.85, 0.3), 2.5)
 
 	if Net.is_online() and not Net.is_host():
 		_client_ready.rpc_id(1) # « J'ai fini de charger la villa. »
@@ -146,6 +153,8 @@ func _process(delta: float) -> void:
 	if Net.is_host():
 		_host_rescue(delta)
 		_host_departure(delta)
+		for node in get_tree().get_nodes_in_group(&"forcable"):
+			node.call("host_tick", delta, _free_players())
 	# Tic-tac pendant les 10 dernières secondes avant la police.
 	var seconds := int(ceil(alarm.police_left))
 	if alarm.ringing and seconds <= 10 and seconds != _last_tick and seconds > 0:
@@ -160,14 +169,19 @@ func _process(delta: float) -> void:
 	if not player.caught:
 		if guards.any(func(g: GuardScript) -> bool: return g.is_raising_alarm()):
 			alert = "UN GARDE COURT DÉCLENCHER L'ALARME — ASSOMME-LE !"
-		elif dog.state == DogScript.State.BITE and dog.global_position.distance_to(player.global_position) < 2.5:
+		elif dog and dog.state == DogScript.State.BITE and dog.global_position.distance_to(player.global_position) < 2.5:
 			alert = "LE CHIEN TE MORD LE MOLLET !"
-		elif dog.state == DogScript.State.ALERT and dog.global_position.distance_to(player.global_position) < 15.0:
+		elif dog and dog.state == DogScript.State.ALERT and dog.global_position.distance_to(player.global_position) < 15.0:
 			alert = "LE CHIEN T'A FLAIRÉ — SES ABOIEMENTS ATTIRENT LES GARDES !"
 		elif guards.any(func(g: GuardScript) -> bool: return g.is_chasing()):
 			alert = "UN GARDE T'A REPÉRÉ — FUIS !"
 	hud.set_alert(alert)
 	var hint := _rescue_hint()
+	if hint == "" and not player.caught:
+		for node in get_tree().get_nodes_in_group(&"forcable"):
+			hint = node.call("hint_for", player)
+			if hint != "":
+				break
 	hud.set_hint(hint if hint != "" else _alarm_hint())
 
 
@@ -211,8 +225,11 @@ func _on_alarm_started(reason: String) -> void:
 		"vitre": "La vitre brisée a déclenché l'alarme !",
 		"aube": "Le jour se lève : un voisin appelle la police !",
 		"sms": "Un appel anonyme a prévenu la police !",
+		"vitrine": "Une vitrine brisée a déclenché l'alarme !",
 	}.get(reason, "L'alarme sonne !")
-	hud.flash("%s\nLa police arrive dans %d minutes." % [why, int(Tuning.POLICE_DELAY / 60.0)], Color(1.0, 0.3, 0.25))
+	var delay := int(level.alarm.police_delay)
+	var when := "%d minutes" % (delay / 60) if delay % 60 == 0 else "%d min %02d" % [delay / 60, delay % 60]
+	hud.flash("%s\nLa police arrive dans %s." % [why, when], Color(1.0, 0.3, 0.25))
 	Sfx.play_ui("ui/glitch", -2.0)
 
 
@@ -264,13 +281,9 @@ func _on_play() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+## Retour à la planque (après un casse, ou en abandonnant) : l'hôte y ramène tout le monde.
 func _restart() -> void:
-	if Net.is_online():
-		Net.restart_game() # L'hôte relance la partie pour tout le monde.
-		return
-	Engine.set_meta("skip_title", true)
-	get_tree().paused = false
-	get_tree().reload_current_scene()
+	Net.go_to_planque()
 
 
 ## Quitte la partie à plusieurs et revient à l'écran titre.
@@ -278,7 +291,7 @@ func _leave() -> void:
 	Net.leave()
 	Engine.remove_meta("skip_title")
 	get_tree().paused = false
-	get_tree().reload_current_scene()
+	get_tree().change_scene_to_file(Net.PLANQUE_SCENE)
 
 
 ## Affiche la valeur au-dessus de l'objet regardé, et la cache sur l'objet d'avant.
@@ -432,7 +445,8 @@ func _host_departure(delta: float) -> void:
 		finished_departure = true
 		for guard in guards:
 			guard.set_physics_process(false)
-		dog.set_physics_process(false)
+		if dog:
+			dog.set_physics_process(false)
 		roles.host_start_vote(_free_players().map(func(p: PlayerScript) -> int: return p.peer_id))
 	else:
 		_finish(true)
@@ -596,7 +610,7 @@ func _end_game(success: bool, reason: String, secured: int, details: String, pay
 	# Ma part va dans mon magot (à dépenser à la planque).
 	var mine: int = payouts.get(Net.my_id(), 0)
 	if success:
-		Profil.add_money(mine)
+		Profil.record_heist(secured, mine)
 		details += ("\n" if details != "" else "") + "Ta part : %d $ · ton magot : %d $" % [mine, Profil.money]
 	_highlight(null)
 	for p in players.values():
@@ -607,7 +621,7 @@ func _end_game(success: bool, reason: String, secured: int, details: String, pay
 	hud.set_alert("")
 	hud.set_hint("")
 	hud.set_status("")
-	var again := "Entrée : rejouer" if Net.is_host() else "L'hôte peut relancer une partie"
+	var again := "Entrée : retour à la planque" if Net.is_host() else "L'hôte va vous ramener à la planque"
 	hud.show_end(success, secured, reason, details, again)
 	if success:
 		Sfx.play_ui("ui/confirmation", 0.0)
@@ -630,7 +644,8 @@ func _build_snapshot() -> Array:
 		var p: PlayerScript = players[id]
 		var held_index: int = p.held.get("loot_index") if p.held else -1
 		player_states.append([id, p.net_state(), held_index, p.bag])
-	return [level.alarm.net_state(), loot, guard_states, player_states, dog.net_state(), _rescue, departure_left]
+	var forcables := get_tree().get_nodes_in_group(&"forcable").map(func(n: Node) -> float: return n.call("net_state"))
+	return [level.alarm.net_state(), loot, guard_states, player_states, dog.net_state() if dog else [], _rescue, departure_left, forcables]
 
 
 ## Invité : applique l'instantané reçu de l'hôte.
@@ -646,9 +661,13 @@ func _snapshot(data: Array) -> void:
 	var guard_states: Array = data[2]
 	for i in mini(guard_states.size(), guards.size()):
 		guards[i].net_apply(guard_states[i])
-	dog.net_apply(data[4])
+	if dog and not data[4].is_empty():
+		dog.net_apply(data[4])
 	_rescue = data[5]
 	departure_left = data[6]
+	var forcables := get_tree().get_nodes_in_group(&"forcable")
+	for i in mini(forcables.size(), data[7].size()):
+		forcables[i].call("net_apply", data[7][i])
 	for entry in data[3]:
 		var p: PlayerScript = players.get(entry[0])
 		if p == null:
@@ -715,7 +734,8 @@ func _on_peer_left(id: int) -> void:
 	_ready_peers.erase(id)
 	for guard in guards:
 		guard.players.erase(p)
-	dog.players.erase(p)
+	if dog:
+		dog.players.erase(p)
 	if _spectated == p:
 		_spectated = null
 		_spectate_next()

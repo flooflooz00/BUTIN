@@ -12,7 +12,7 @@ var trap_noises := 0
 func _initialize() -> void:
 	root.get_node("Profil").use_path("user://profil_test.cfg") # Jamais le vrai magot du joueur.
 	net = root.get_node("Net")
-	main = load("res://scenes/main.tscn").instantiate()
+	main = load("res://scenes/planque.tscn").instantiate()
 	root.add_child(main)
 	current_scene = main
 
@@ -28,10 +28,10 @@ func _physics_process(_delta: float) -> bool:
 		net.host_game()
 	if not started and net.players.size() >= 2:
 		started = true
-		net.start_game()
+		net.start_heist()
 	if current_scene != null and current_scene != main:
 		main = current_scene
-		g = 0
+		g = 0 if main.name == "Main" else -1
 	if g < 0:
 		return frame > 4000
 	g += 1

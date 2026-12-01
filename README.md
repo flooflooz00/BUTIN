@@ -2,9 +2,12 @@
 
 Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous partez avec ce que vous portez… et l'un de vous travaille pour la police.
 
-## État actuel : prototype 0.8 (solo et multijoueur en réseau local)
+## État actuel : prototype 0.9 (solo et multijoueur en réseau local)
 
-- La planque (écran titre) : ta part de chaque casse réussi va dans ton magot (sauvegardé), à dépenser en équipement : chaussures silencieuses, pince coupante, sangles, diable, camionnette plus grande
+- La planque : le garage de la bande, en 3D. On s'y retrouve entre deux casses (à plusieurs, les amis y rejoignent l'hôte). Le tableau des contrats (E) pour choisir le prochain casse, l'établi (E) pour acheter de l'équipement (exposé sur l'étagère), le mur des trophées, et la camionnette (E) pour partir quand toute la bande est à bord
+- Les contrats, du plus facile au plus dur : la bijouterie du centre-ville (★, gratuite), la villa du notaire (★★, gratuite), le musée municipal (★★★, entrée payante, en préparation). L'entrée d'un contrat payant est payée par l'hôte, à chaque casse
+- La bijouterie : petite boutique, un gardien de nuit, des vitrines à bijoux à briser (touche E maintenue, bruyant), une ruelle discrète vers la porte de derrière
+- Ta part de chaque casse réussi va dans ton magot (sauvegardé), à dépenser en équipement : chaussures silencieuses, pince coupante, sangles, diable, camionnette plus grande
 
 - Objectif d'argent tiré au hasard à chaque partie ; la camionnette met 3 s à démarrer (tout le monde doit rester à bord)
 - La balance (à partir de 4 joueurs) : un joueur tiré au hasard travaille secrètement pour la police. Ses pouvoirs (touches 1, 2, 3) : SMS à la police (l'alarme sonne 30 s plus tard), piéger l'objet visé (il bipe quand on le déplace), saboter la camionnette (10 s de plus pour démarrer). À la fin, vote dans la camionnette pour la démasquer, et partage du butin selon le résultat

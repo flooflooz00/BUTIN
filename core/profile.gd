@@ -23,6 +23,10 @@ const DEFAULT_PATH := "user://profil.cfg"
 var money := 0
 ## Les identifiants de l'équipement acheté.
 var owned: Array = []
+## Les trophées de la planque : le meilleur coup, le nombre de casses réussis, le total gagné.
+var best_heist := 0
+var heists_won := 0
+var total_earned := 0
 var _path := DEFAULT_PATH
 
 
@@ -39,16 +43,25 @@ func use_path(path: String) -> void:
 func load_profile() -> void:
 	money = 0
 	owned = []
+	best_heist = 0
+	heists_won = 0
+	total_earned = 0
 	var file := ConfigFile.new()
 	if file.load(_path) == OK:
 		money = int(file.get_value("planque", "magot", 0))
 		owned = Array(file.get_value("planque", "equipement", []))
+		best_heist = int(file.get_value("trophees", "meilleur_coup", 0))
+		heists_won = int(file.get_value("trophees", "casses_reussis", 0))
+		total_earned = int(file.get_value("trophees", "total_gagne", 0))
 
 
 func save() -> void:
 	var file := ConfigFile.new()
 	file.set_value("planque", "magot", money)
 	file.set_value("planque", "equipement", owned)
+	file.set_value("trophees", "meilleur_coup", best_heist)
+	file.set_value("trophees", "casses_reussis", heists_won)
+	file.set_value("trophees", "total_gagne", total_earned)
 	file.save(_path)
 
 
@@ -77,3 +90,11 @@ func buy(id: String) -> bool:
 func add_money(amount: int) -> void:
 	money += maxi(amount, 0)
 	save()
+
+
+## Un casse réussi : total = tout le butin rapporté par l'équipe, share = ma part.
+func record_heist(total: int, share: int) -> void:
+	heists_won += 1
+	best_heist = maxi(best_heist, total)
+	total_earned += maxi(share, 0)
+	add_money(share)

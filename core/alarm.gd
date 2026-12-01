@@ -27,6 +27,8 @@ var ringing := false
 var reason := ""
 ## Secondes avant l'aube.
 var quiet_left := Tuning.QUIET_TIME
+## Secondes entre l'alarme et l'arrivée de la police (dépend du contrat).
+var police_delay := Tuning.POLICE_DELAY
 ## Secondes avant l'arrivée de la police (le compte à rebours ne démarre qu'avec l'alarme).
 var police_left := Tuning.POLICE_DELAY
 ## Avancement du sabotage, de 0 à 1.
@@ -106,7 +108,7 @@ func trigger(why: String) -> void:
 		return
 	ringing = true
 	reason = why
-	police_left = Tuning.POLICE_DELAY
+	police_left = police_delay
 	started.emit(reason)
 
 

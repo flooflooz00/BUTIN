@@ -374,6 +374,244 @@ def pedestal(root, w, h, d):
 
 
 # =====================================================================================
+#  La planque (le garage de la bande)
+# =====================================================================================
+
+def contractBoard(root, w, h, d):
+    """Le tableau des contrats : liège, photos de repérage, plans, et ficelles rouges."""
+    box("Cadre", (w, d, h), (0, 0, h / 2), m("Bois_fonce", BOIS_FONCE), root, bevel=0.02)
+    box("Liege", (w - 0.08, 0.02, h - 0.08), (0, -d / 2 - 0.005, h / 2), m("Liege", (0.72, 0.52, 0.30), roughness=1.0), root, bevel=0)
+    rnd = random.Random(21)
+    pins = []
+    face = -d / 2 - 0.02
+    papers = [(-0.5, 0.75, 0.32, 0.24, BLANC), (0.05, 0.8, 0.28, 0.2, CREME), (0.55, 0.7, 0.3, 0.26, BLANC),
+              (-0.45, 0.35, 0.36, 0.26, BLEU_CIEL), (0.15, 0.32, 0.3, 0.22, CREME), (0.6, 0.28, 0.24, 0.3, BLANC)]
+    for i, (x, z, pw, ph, color) in enumerate(papers):
+        x *= w / 1.6
+        z *= h
+        tilt = rnd.uniform(-8, 8)
+        box("Papier", (pw, 0.006, ph), (x, face, z), m("Papier_%d" % i, color), root, bevel=0, rotation=(0, R(tilt), 0))
+        # Une « photo » : un petit carré de couleur sombre sur certains papiers.
+        if i % 2 == 0:
+            box("Photo", (pw * 0.6, 0.004, ph * 0.55), (x, face - 0.005, z + ph * 0.08), m("Photo_%d" % i, (0.25, 0.32, 0.42)), root,
+                bevel=0, rotation=(0, R(tilt), 0))
+        pin = (x, face - 0.012, z + ph * 0.4)
+        ball("Punaise", 0.015, pin, m("Punaise", ROUGE), root)
+        pins.append(pin)
+    # Les ficelles rouges qui relient les indices.
+    for a_, b_ in ((0, 4), (2, 4), (3, 1), (5, 1)):
+        x0, y0, z0 = pins[a_]
+        x1, y1, z1 = pins[b_]
+        length = math.hypot(x1 - x0, z1 - z0)
+        angle = math.atan2(z1 - z0, x1 - x0)
+        box("Ficelle", (length, 0.004, 0.008), ((x0 + x1) / 2, y0 - 0.004, (z0 + z1) / 2), m("Ficelle", ROUGE), root, bevel=0,
+            rotation=(0, -angle, 0))
+
+
+def workbench(root, w, h, d):
+    """L'établi : plan de travail, étau, outils accrochés."""
+    bois = m("Bois_clair", BOIS_CLAIR)
+    metal = m("Metal_peint", (0.20, 0.30, 0.45), roughness=0.5, metallic=0.4)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            box("Pied", (0.07, 0.07, h - 0.06), (x * (w / 2 - 0.06), y * (d / 2 - 0.06), (h - 0.06) / 2), metal, root, bevel=0.01)
+    box("Etagere_basse", (w - 0.1, d - 0.1, 0.03), (0, 0, 0.2), bois, root, bevel=0.005)
+    box("Plan", (w, d, 0.06), (0, 0, h - 0.03), bois, root, bevel=0.015)
+    box("Panneau", (w, 0.03, 0.9), (0, d / 2 - 0.015, h + 0.45), m("Panneau_perfore", (0.55, 0.45, 0.32)), root, bevel=0.005)
+    box("Etau", (0.16, 0.18, 0.12), (w * 0.35, -d * 0.25, h + 0.06), metal, root, bevel=0.02)
+    box("Marteau_manche", (0.03, 0.03, 0.3), (-w * 0.3, d / 2 - 0.05, h + 0.5), m("Bois_fonce", BOIS_FONCE), root, bevel=0.005)
+    box("Marteau_tete", (0.12, 0.04, 0.04), (-w * 0.3, d / 2 - 0.05, h + 0.66), m("Acier", GRIS_FONCE, metallic=0.8), root, bevel=0.008)
+    box("Cle", (0.04, 0.02, 0.26), (-w * 0.15, d / 2 - 0.04, h + 0.55), m("Inox", INOX, roughness=0.3, metallic=1.0), root, bevel=0.005)
+    box("Tournevis", (0.025, 0.025, 0.22), (0.0, d / 2 - 0.04, h + 0.5), m("Manche_jaune", JAUNE), root, bevel=0.005)
+    box("Boite", (0.4, 0.22, 0.18), (w * 0.05, -d * 0.1, h + 0.09), m("Boite_rouge", ROUGE, roughness=0.5), root, bevel=0.02)
+
+
+def shelf(root, w, h, d):
+    """Une étagère métallique à quatre plateaux."""
+    metal = m("Metal_gris", GRIS, roughness=0.5, metallic=0.5)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            box("Montant", (0.04, 0.04, h), (x * (w / 2 - 0.02), y * (d / 2 - 0.02), h / 2), metal, root, bevel=0.005)
+    for i in range(4):
+        box("Plateau", (w, d, 0.03), (0, 0, 0.12 + i * (h - 0.2) / 3), metal, root, bevel=0.005)
+
+
+def trophy(root, w, h, d):
+    """Une coupe dorée pour le mur des trophées."""
+    gold = m("Or", OR, roughness=0.3, metallic=1.0)
+    box("Socle", (w * 0.7, d * 0.7, h * 0.15), (0, 0, h * 0.075), m("Bois_fonce", BOIS_FONCE), root, bevel=0.01)
+    cylinder("Pied", w * 0.08, h * 0.3, (0, 0, h * 0.3), gold, root, segments=8)
+    lathe("Coupe", [(w * 0.1, h * 0.45), (w * 0.35, h * 0.6), (w * 0.45, h * 0.85), (w * 0.48, h)], (0, 0, 0), gold, root)
+    text("Dollar", "$", h * 0.25, (0, -w * 0.4, h * 0.72), m("Noir", NOIR), root, extrude=0.004)
+
+
+def eqShoes(root, w, h, d):
+    """Équipement : une paire de baskets silencieuses."""
+    for side in (-1, 1):
+        x = side * w * 0.24
+        box("Semelle", (w * 0.42, d, h * 0.25), (x, 0, h * 0.125), m("Semelle", BLANC), root, bevel=0.015)
+        box("Dessus", (w * 0.4, d * 0.75, h * 0.6), (x, d * 0.1, h * 0.5), m("Toile", NOIR), root, bevel=0.03)
+        box("Bande", (w * 0.41, d * 0.3, h * 0.12), (x, d * 0.15, h * 0.55), m("Bande_jaune", JAUNE), root, bevel=0.01)
+
+
+def eqCutters(root, w, h, d):
+    """Équipement : une grosse pince coupante."""
+    for side in (-1, 1):
+        box("Manche", (0.04, d * 0.7, 0.04), (side * w * 0.12, d * 0.1, h * 0.5), m("Manche_rouge", ROUGE), root, bevel=0.01,
+            rotation=(0, 0, R(side * 6)))
+    box("Machoire", (w * 0.35, d * 0.22, h * 0.6), (0, -d * 0.38, h * 0.5), m("Acier", GRIS_FONCE, metallic=0.8), root, bevel=0.01)
+
+
+def eqStraps(root, w, h, d):
+    """Équipement : un rouleau de sangles jaunes et sa boucle."""
+    cylinder("Rouleau", w * 0.45, h * 0.5, (0, 0, h * 0.25), m("Sangle", JAUNE, roughness=0.8), root, segments=14)
+    cylinder("Centre", w * 0.15, h * 0.52, (0, 0, h * 0.25), m("Noir", NOIR), root, segments=10)
+    box("Boucle", (w * 0.3, d * 0.2, h * 0.35), (w * 0.4, 0, h * 0.4), m("Inox", INOX, roughness=0.3, metallic=1.0), root, bevel=0.01)
+
+
+def eqDolly(root, w, h, d):
+    """Équipement : un diable pour traîner le lourd."""
+    metal = m("Metal_rouge", ROUGE, roughness=0.5, metallic=0.3)
+    for side in (-1, 1):
+        box("Montant", (0.04, 0.04, h), (side * w * 0.35, d * 0.1, h / 2), metal, root, bevel=0.01, rotation=(R(-8), 0, 0))
+        cylinder("Roue", h * 0.12, 0.05, (side * w * 0.42, d * 0.15, h * 0.12), m("Noir", NOIR), root, segments=12, rotation=(0, R(90), 0))
+    box("Pelle", (w * 0.8, d * 0.5, 0.03), (0, -d * 0.2, 0.03), metal, root, bevel=0.01)
+    box("Poignee", (w * 0.8, 0.04, 0.04), (0, d * 0.25, h - 0.02), metal, root, bevel=0.01)
+
+
+def eqKeys(root, w, h, d):
+    """Équipement : les clés de la grande camionnette, avec un gros porte-clés « XL »."""
+    box("Porte_cle", (w * 0.6, d * 0.3, h * 0.6), (0, 0, h * 0.4), m("Porte_cle", JAUNE), root, bevel=0.02)
+    text("XL", "XL", h * 0.35, (0, -d * 0.16, h * 0.42), m("Noir", NOIR), root, extrude=0.004)
+    for i in range(2):
+        box("Cle", (w * 0.12, 0.01, h * 0.45), (w * (0.2 + i * 0.1), 0, h * 0.85), m("Inox", INOX, roughness=0.3, metallic=1.0), root, bevel=0.003,
+            rotation=(0, R(15 + i * 15), 0))
+
+
+# =====================================================================================
+#  La bijouterie
+# =====================================================================================
+
+def displayCase(root, w, h, d):
+    """Le meuble d'une vitrine à bijoux (la vitre du dessus est ajoutée par Godot : on la brise)."""
+    bois = m("Bois_fonce", BOIS_FONCE)
+    box("Meuble", (w, d, h - 0.05), (0, 0, (h - 0.05) / 2), bois, root, bevel=0.02)
+    box("Velours", (w - 0.08, d - 0.08, 0.02), (0, 0, h - 0.04), m("Velours_bleu", BLEU_NUIT, roughness=1.0), root, bevel=0)
+    box("Liseré", (w + 0.01, d + 0.01, 0.04), (0, 0, h - 0.1), m("Or", OR, roughness=0.3, metallic=1.0), root, bevel=0.005)
+    box("Plinthe", (w - 0.04, d - 0.04, 0.08), (0, 0, 0.04), m("Noir", NOIR), root, bevel=0.01)
+
+
+def counter(root, w, h, d):
+    """Le comptoir de la bijouterie."""
+    box("Comptoir", (w, d, h - 0.05), (0, 0, (h - 0.05) / 2), m("Bois_clair", BOIS_CLAIR), root, bevel=0.02)
+    box("Dessus", (w + 0.04, d + 0.04, 0.05), (0, 0, h - 0.025), m("Marbre_noir", GRIS_FONCE, roughness=0.3), root, bevel=0.01)
+    box("Bandeau", (w * 0.9, 0.02, h * 0.25), (0, -d / 2 - 0.005, h * 0.6), m("Or", OR, roughness=0.3, metallic=1.0), root, bevel=0.005)
+
+
+def cashRegister(root, w, h, d):
+    """Une vieille caisse enregistreuse (décor : la liasse de billets est posée à côté)."""
+    metal = m("Caisse_metal", (0.55, 0.12, 0.10), roughness=0.4, metallic=0.4)
+    box("Corps", (w, d, h * 0.55), (0, 0, h * 0.275), metal, root, bevel=0.02)
+    box("Clavier", (w * 0.8, d * 0.4, h * 0.15), (0, -d * 0.2, h * 0.6), m("Touches", CREME), root, bevel=0.01, rotation=(R(-20), 0, 0))
+    box("Afficheur", (w * 0.5, d * 0.2, h * 0.3), (0, d * 0.25, h * 0.8), metal, root, bevel=0.015)
+    box("Chiffres", (w * 0.4, 0.01, h * 0.1), (0, d * 0.14, h * 0.85), m("Afficheur", (0.3, 1.0, 0.4), emission=1.5), root, bevel=0)
+
+
+def grandfatherClock(root, w, h, d):
+    """L'horloge de collection (butin lourd et fragile)."""
+    bois = m("Bois_fonce", BOIS_FONCE)
+    box("Caisse", (w, d, h * 0.75), (0, 0, h * 0.375), bois, root, bevel=0.03)
+    box("Tete", (w * 1.1, d * 1.1, h * 0.25), (0, 0, h * 0.875), bois, root, bevel=0.04)
+    cylinder("Cadran", w * 0.38, 0.02, (0, -d * 0.56, h * 0.87), m("Cadran", CREME, roughness=0.3), root, segments=16, rotation=(R(90), 0, 0))
+    box("Aiguille", (0.02, 0.01, w * 0.3), (0, -d * 0.58, h * 0.9), m("Noir", NOIR), root, bevel=0)
+    box("Vitre", (w * 0.6, 0.01, h * 0.45), (0, -d / 2 - 0.005, h * 0.4), m("Vitre_horloge", (0.6, 0.7, 0.8), roughness=0.1, metallic=0.3), root, bevel=0)
+    cylinder("Balancier", w * 0.12, 0.02, (0, -d * 0.4, h * 0.25), m("Or", OR, roughness=0.3, metallic=1.0), root, segments=12, rotation=(R(90), 0, 0))
+    box("Tige", (0.02, 0.01, h * 0.25), (0, -d * 0.4, h * 0.38), m("Or", OR, roughness=0.3, metallic=1.0), root, bevel=0)
+
+
+def ring(root, w, h, d):
+    """Une bague en diamant dans son écrin."""
+    box("Ecrin", (w, d, h * 0.5), (0, 0, h * 0.25), m("Velours_rouge", BORDEAUX, roughness=0.9), root, bevel=0.01)
+    lathe("Anneau", [(w * 0.18, h * 0.5), (w * 0.22, h * 0.6), (w * 0.22, h * 0.75), (w * 0.18, h * 0.85)], (0, 0, 0),
+          m("Or", OR, roughness=0.3, metallic=1.0), root, segments=12)
+    ball("Diamant", w * 0.13, (0, 0, h * 0.92), m("Diamant", (0.85, 0.95, 1.0), roughness=0.05, emission=0.6), root)
+
+
+# =====================================================================================
+#  Le musée
+# =====================================================================================
+
+def securityCamera(root, w, h, d):
+    """Une caméra de surveillance (Godot la fait pivoter) : face avant vers -Y."""
+    blanc = m("Plastique_blanc", BLANC, roughness=0.4)
+    box("Corps", (w * 0.6, d * 0.8, h * 0.6), (0, -d * 0.05, h * 0.5), blanc, root, bevel=0.03)
+    box("Visiere", (w * 0.7, d * 0.4, 0.02), (0, -d * 0.25, h * 0.82), blanc, root, bevel=0.005)
+    cylinder("Objectif", w * 0.17, 0.06, (0, -d * 0.48, h * 0.5), m("Objectif", NOIR, roughness=0.1), root, segments=12,
+             rotation=(R(90), 0, 0))
+    ball("Voyant", 0.02, (w * 0.2, -d * 0.46, h * 0.68), m("Voyant_rouge", ROUGE, emission=4.0), root)
+    box("Support", (0.05, d * 0.3, 0.05), (0, d * 0.4, h * 0.5), m("Gris_fonce", GRIS_FONCE), root, bevel=0.01)
+
+
+def securityConsole(root, w, h, d):
+    """Le pupitre de la salle de sécurité, avec ses écrans de surveillance."""
+    metal = m("Metal_gris", GRIS_FONCE, roughness=0.5, metallic=0.4)
+    box("Pupitre", (w, d, h * 0.45), (0, 0, h * 0.225), metal, root, bevel=0.02)
+    box("Clavier", (w * 0.6, d * 0.4, 0.03), (0, -d * 0.15, h * 0.46), m("Clavier", NOIR), root, bevel=0.005, rotation=(R(-10), 0, 0))
+    box("Gros_bouton", (0.1, 0.1, 0.04), (w * 0.38, -d * 0.2, h * 0.47), m("Bouton_rouge", ROUGE, emission=1.0), root, bevel=0.01)
+    for i in range(3):
+        for j in range(2):
+            x = (i - 1) * w * 0.32
+            z = h * 0.62 + j * h * 0.2
+            box("Ecran", (w * 0.3, 0.06, h * 0.18), (x, d * 0.3, z), m("Ecran_bord", NOIR), root, bevel=0.01)
+            box("Image", (w * 0.26, 0.01, h * 0.14), (x, d * 0.3 - 0.035, z), m("Image_%d" % ((i + j) % 3), [(0.2, 0.5, 0.35), (0.25, 0.35, 0.6), (0.45, 0.45, 0.5)][(i + j) % 3], emission=1.5), root, bevel=0)
+
+
+def crown(root, w, h, d):
+    """La couronne du trésor royal."""
+    gold = m("Or", OR, roughness=0.25, metallic=1.0)
+    lathe("Bandeau", [(w * 0.42, 0), (w * 0.45, h * 0.1), (w * 0.45, h * 0.45), (w * 0.42, h * 0.5)], (0, 0, 0), gold, root, segments=16)
+    for i in range(8):
+        a = 2 * math.pi * i / 8
+        cylinder("Pointe", w * 0.05, h * 0.45, (math.cos(a) * w * 0.43, math.sin(a) * d * 0.43, h * 0.7), gold, root, segments=6, radius_top=0.003)
+        ball("Perle", w * 0.04, (math.cos(a) * w * 0.43, math.sin(a) * d * 0.43, h * 0.95), m("Perle", BLANC, roughness=0.2), root)
+    for i, color in enumerate((ROUGE, BLEU_CIEL, VERT_FEUILLE, ROUGE)):
+        a = 2 * math.pi * i / 4
+        ball("Gemme", w * 0.06, (math.cos(a) * w * 0.46, math.sin(a) * d * 0.46, h * 0.25), m("Gemme_%d" % i, color, roughness=0.05, emission=0.6), root)
+
+
+def goldMask(root, w, h, d):
+    """Un masque funéraire doré (sur son petit support)."""
+    gold = m("Or", OR, roughness=0.25, metallic=1.0)
+    box("Support", (w * 0.5, d, h * 0.12), (0, 0, h * 0.06), m("Bois_fonce", BOIS_FONCE), root, bevel=0.01)
+    box("Visage", (w * 0.8, d * 0.5, h * 0.7), (0, 0, h * 0.5), gold, root, bevel=0.06)
+    for side in (-1, 1):
+        box("Oeil", (w * 0.18, 0.02, h * 0.08), (side * w * 0.18, -d * 0.26, h * 0.6), m("Lapis", BLEU_NUIT), root, bevel=0.005)
+    box("Nez", (w * 0.1, d * 0.12, h * 0.15), (0, -d * 0.3, h * 0.48), gold, root, bevel=0.02)
+    box("Coiffe", (w, d * 0.5, h * 0.25), (0, d * 0.05, h * 0.82), m("Coiffe", BLEU_CANARD, roughness=0.4), root, bevel=0.05)
+
+
+def fossilEgg(root, w, h, d):
+    """Un œuf de dinosaure fossilisé, sur son présentoir."""
+    box("Presentoir", (w, d, h * 0.15), (0, 0, h * 0.075), m("Bois_fonce", BOIS_FONCE), root, bevel=0.02)
+    ball("Oeuf", w * 0.42, (0, 0, h * 0.55), m("Fossile", (0.62, 0.55, 0.45), roughness=0.95), root, subdivisions=2, scale=(1, 1, 1.25))
+
+
+def museumBench(root, w, h, d):
+    """Un banc de musée."""
+    box("Assise", (w, d, 0.08), (0, 0, h - 0.04), m("Cuir_noir", GRIS_FONCE, roughness=0.6), root, bevel=0.03)
+    for x in (-1, 1):
+        box("Pied", (0.06, d * 0.8, h - 0.08), (x * (w / 2 - 0.15), 0, (h - 0.08) / 2), m("Inox", INOX, roughness=0.3, metallic=1.0), root, bevel=0.01)
+
+
+def ropePost(root, w, h, d):
+    """Un poteau de cordon (pour tenir les visiteurs à distance des œuvres)."""
+    gold = m("Or", OR, roughness=0.3, metallic=1.0)
+    cylinder("Socle", w * 0.5, 0.04, (0, 0, 0.02), gold, root, segments=12)
+    cylinder("Poteau", w * 0.12, h - 0.06, (0, 0, (h - 0.06) / 2), gold, root, segments=8)
+    ball("Boule", w * 0.2, (0, 0, h - 0.04), gold, root)
+
+
+# =====================================================================================
 #  Jardin
 # =====================================================================================
 
@@ -757,6 +995,10 @@ PROPS = {
     "rugRectangle": (3.45, 0.02, 2.02), "rugRound": (2.02, 0.02, 2.02), "tableCloth": (1.85, 0.72, 0.98),
     "tableCoffee": (1.45, 0.51, 0.88), "tree_default": (3.96, 8.97, 3.43), "tree_detailed": (4.45, 7.0, 4.0),
     "tree_fat": (3.96, 6.04, 3.43), "tree_oak": (3.36, 6.44, 3.88), "van": (2.1, 1.89, 3.85),
+    "contractBoard": (1.6, 1.1, 0.06), "workbench": (2.0, 0.92, 0.7), "shelf": (1.8, 1.9, 0.45), "trophy": (0.3, 0.42, 0.3),
+    "eqShoes": (0.4, 0.14, 0.32), "eqCutters": (0.3, 0.08, 0.7), "eqStraps": (0.3, 0.16, 0.3), "eqDolly": (0.5, 1.1, 0.45), "eqKeys": (0.16, 0.16, 0.06),
+    "displayCase": (1.4, 0.95, 0.7), "counter": (2.4, 1.0, 0.7), "cashRegister": (0.45, 0.4, 0.4),
+    "securityCamera": (0.3, 0.3, 0.5), "securityConsole": (1.6, 1.4, 0.7), "museumBench": (1.8, 0.45, 0.5), "ropePost": (0.3, 0.95, 0.3),
     "securityVan": (2.1, 1.89, 3.85), "alarmPanel": (0.32, 0.42, 0.08), "sirenBox": (0.45, 0.45, 0.22), "policeCar": (1.9, 1.55, 4.3),
     "bedDouble": (1.7, 1.1, 2.2), "nightstand": (0.5, 0.55, 0.42), "wardrobe": (1.6, 2.1, 0.62),
     "dresser": (1.3, 0.9, 0.5), "armchair": (0.9, 0.95, 0.85), "poolTable": (2.3, 0.85, 1.3), "pedestal": (0.6, 1.0, 0.6),
@@ -764,7 +1006,8 @@ PROPS = {
 LOOT = {
     "piano": (1.6, 1.1, 1.8), "safe": (0.8, 0.8, 0.8), "painting": (1.0, 0.8, 0.08), "vase": (0.4, 0.6, 0.4),
     "jewels": (0.25, 0.14, 0.18), "watch": (0.15, 0.08, 0.15), "console": (0.5, 0.15, 0.4),
-    "television": (1.45, 0.95, 0.3), "laptop": (0.5, 0.3, 0.45), "cash": (0.16, 0.05, 0.08),
+    "television": (1.45, 0.95, 0.3), "laptop": (0.5, 0.3, 0.45), "cash": (0.16, 0.05, 0.08), "grandfatherClock": (0.55, 2.0, 0.4), "ring": (0.1, 0.08, 0.1),
+    "crown": (0.3, 0.25, 0.3), "goldMask": (0.3, 0.4, 0.2), "fossilEgg": (0.4, 0.5, 0.4),
     "necklace": (0.3, 0.08, 0.24), "statue": (0.5, 0.75, 0.6), "guitar": (0.42, 1.05, 0.14), "goldBar": (0.2, 0.06, 0.09),
 }
 

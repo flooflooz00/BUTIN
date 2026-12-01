@@ -68,6 +68,13 @@ const GUARD_KO_TIME := 12.0
 ## Une console (3 kg) ou un portable (2 kg) lancés suffisent, une montre non.
 const GLASS_BREAK_MOMENTUM := 12.0
 
+# --- Vitrines (bijouterie) ------------------------------------------------------
+
+## Secondes à rester devant une vitrine (touche E) pour briser sa vitre.
+const CASE_BREAK_TIME := 1.5
+## Bruit d'une vitrine qui se brise (de 0 à 1).
+const CASE_NOISE := 0.6
+
 # --- Libérer un coéquipier ------------------------------------------------------
 
 ## Secondes à rester derrière le fourgon de sécurité (touche E) pour libérer un coéquipier.

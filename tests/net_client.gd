@@ -7,11 +7,12 @@ var frame := 0
 var g := -1
 var games := 0
 var console: Node3D
+var left := false
 
 func _initialize() -> void:
 	root.get_node("Profil").use_path("user://profil_test.cfg") # Jamais le vrai magot du joueur.
 	net = root.get_node("Net")
-	main = load("res://scenes/main.tscn").instantiate()
+	main = load("res://scenes/planque.tscn").instantiate()
 	root.add_child(main)
 	current_scene = main
 
@@ -27,9 +28,17 @@ func _physics_process(_delta: float) -> bool:
 		print("[INVITE] salon vu par l'invite : ", net.players.values(), " en ligne=", net.is_online())
 	if current_scene != null and current_scene != main:
 		main = current_scene
-		games += 1
-		g = 0
-		print("[INVITE] scene %d chargee (en ligne=%s)" % [games, net.is_online()])
+		if main.name == "Main":
+			games += 1
+			g = 0
+			print("[INVITE] scene %d chargee (en ligne=%s)" % [games, net.is_online()])
+		else:
+			g = -1
+			print("[INVITE] planque chargee (en ligne=%s)" % net.is_online())
+			if left:
+				# (L'écran titre met le jeu en pause : on vérifie tout de suite.)
+				print("[INVITE g30] retour au titre : en ligne=%s menu visible=%s" % [net.is_online(), main.menu.visible])
+				quit()
 	if g < 0:
 		return frame > 3000
 	g += 1
@@ -37,10 +46,6 @@ func _physics_process(_delta: float) -> bool:
 		_game1()
 	elif games == 2:
 		_game2()
-	elif games == 3:
-		if g == 30:
-			_log("retour au titre : en ligne=%s menu visible=%s" % [net.is_online(), main.menu.visible])
-			quit()
 	return frame > 3000
 
 func _game1() -> void:
@@ -131,4 +136,5 @@ func _game2() -> void:
 	if g == 60:
 		_log("partie 2 : joueurs=%s attrape=%s" % [main.players.keys(), main.player.caught])
 	if g == 100:
+		left = true
 		main._leave()

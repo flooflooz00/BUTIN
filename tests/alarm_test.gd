@@ -52,7 +52,7 @@ func _physics_process(_delta: float) -> bool:
 		if t == 300:
 			print("apres la course du garde : sonne=", a.ringing, " raison=", a.reason, " garde=", _st(g0), " ; HUD '", main.hud.timer_label.text, "'")
 			print("annonce : '", main.hud.flash_label.text.replace("\n", " / "), "'")
-			main._restart()
+			root.get_node("Net").start_heist() # Un nouveau casse, pour la deuxième partie du test.
 	elif part == 2:
 		if t == 5:
 			p.set_physics_process(false)
