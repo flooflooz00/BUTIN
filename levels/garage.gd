@@ -188,3 +188,14 @@ func _build_lounge() -> void:
 	_furniture("tableCoffee", -3.8, 3.0, 0.0, 0.0)
 	_furniture("kitchenFridgeLarge", W / 2 - 0.55, -3.8, -90.0, 0.0)
 	_furniture("pottedPlant", W / 2 - 0.5, 4.3, 0.0, 0.0)
+	# La penderie : on y choisit sa tenue.
+	_furniture("wardrobe", W / 2 - 0.35, 2.4, -90.0, 0.0)
+	spots["wardrobe"] = Vector3(W / 2 - 1.5, 0.1, 2.4)
+	var tag := Label3D.new()
+	tag.text = "PENDERIE"
+	tag.font_size = 48
+	tag.outline_size = 10
+	tag.modulate = Color(1.0, 0.85, 0.3)
+	tag.position = Vector3(W / 2 - 0.6, 2.45, 2.4)
+	tag.rotation_degrees.y = -90.0
+	add_child(tag)

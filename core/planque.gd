@@ -14,6 +14,7 @@ const PostFxScript := preload("res://core/post_fx.gd")
 const MusicScript := preload("res://core/music.gd")
 const ContractsUI := preload("res://ui/contracts_ui.gd")
 const ShopUI := preload("res://ui/shop_ui.gd")
+const WardrobeUI := preload("res://ui/wardrobe_ui.gd")
 const Contracts := preload("res://core/contracts.gd")
 
 ## Distance (m) pour interagir avec le tableau, l'établi, la camionnette…
@@ -44,6 +45,9 @@ func _ready() -> void:
 	add_child(garage)
 	_sync_players()
 	Net.players_changed.connect(_sync_players)
+	Net.outfits_changed.connect(func() -> void:
+		for p in players.values():
+			p.refresh_outfit())
 	Net.contract_changed.connect(func() -> void: garage.set_contract_text())
 	add_child(PostFxScript.new())
 	var music := MusicScript.new()
@@ -147,6 +151,8 @@ func _prompt_text(spot: String) -> String:
 			return "E : l'établi (acheter de l'équipement)"
 		"trophies":
 			return "Le mur des trophées"
+		"wardrobe":
+			return "E : la penderie (choisir sa tenue)"
 		"van":
 			return "E : lancer le casse" if Net.is_host() else "La camionnette (c'est l'hôte qui lance le casse)"
 	return ""
@@ -164,6 +170,11 @@ func _interact(spot: String) -> void:
 			add_child(ui)
 			ui.open(player)
 			ui.bought.connect(garage.refresh_equipment)
+			_set_overlay(ui)
+		"wardrobe":
+			var ui := WardrobeUI.new()
+			add_child(ui)
+			ui.open(player)
 			_set_overlay(ui)
 		"van":
 			_try_start()
@@ -224,7 +235,7 @@ func _build_hud() -> void:
 	_flash = _hud_label(0.0, 160.0, HORIZONTAL_ALIGNMENT_CENTER, 26)
 	_flash.offset_bottom = 260.0
 	var help := _hud_label(1.0, -40.0, HORIZONTAL_ALIGNMENT_CENTER, 15)
-	help.text = "ZQSD : bouger · E : utiliser (tableau, établi, camionnette) · Échap : menu"
+	help.text = "ZQSD : bouger · E : utiliser (tableau, établi, penderie, camionnette) · Échap : menu"
 
 
 func flash(text: String, color: Color) -> void:

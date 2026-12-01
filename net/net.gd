@@ -11,6 +11,8 @@ extends Node
 const Contracts := preload("res://core/contracts.gd")
 
 signal players_changed
+## Quelqu'un a changé de tenue (couleur de salopette ou de cagoule).
+signal outfits_changed
 ## Le contrat choisi au tableau de la planque a changé.
 signal contract_changed
 ## Le salon a un message à afficher (erreur de connexion, hôte parti…).
@@ -31,6 +33,8 @@ const PLANQUE_SCENE := "res://scenes/planque.tscn"
 const HEIST_SCENE := "res://scenes/main.tscn"
 ## L'équipement acheté à la planque par chaque joueur : identifiant réseau -> liste.
 var equipment := {}
+## La tenue de chaque joueur : identifiant -> [salopette, cagoule].
+var outfits := {}
 
 
 func _ready() -> void:
@@ -74,6 +78,36 @@ func has_equipment(id: int, item: String) -> bool:
 	return item in equipment.get(id, [])
 
 
+## La tenue d'un joueur ([salopette, cagoule]) ; en solo, celle du profil.
+func outfit_of(id: int) -> Array:
+	if not is_online():
+		return Profil.outfit
+	return outfits.get(id, [0, 0])
+
+
+## Change sa propre tenue (sauvegardée), et prévient les autres joueurs.
+func set_outfit(outfit: Array) -> void:
+	Profil.outfit = outfit.duplicate()
+	Profil.save()
+	if is_online():
+		if is_host():
+			outfits[1] = Profil.outfit
+			_set_players.rpc(players, equipment, outfits)
+		else:
+			_update_outfit.rpc_id(1, Profil.outfit)
+	outfits_changed.emit()
+
+
+## Un invité change de tenue : l'hôte prévient tout le monde.
+@rpc("any_peer", "call_remote", "reliable")
+func _update_outfit(outfit: Array) -> void:
+	if not is_host():
+		return
+	outfits[multiplayer.get_remote_sender_id()] = outfit
+	_set_players.rpc(players, equipment, outfits)
+	outfits_changed.emit()
+
+
 ## Quelqu'un dans l'équipe a-t-il cet équipement ?
 func team_has(item: String) -> bool:
 	for id in player_ids():
@@ -95,6 +129,7 @@ func host_game() -> bool:
 	multiplayer.multiplayer_peer = peer
 	players = {1: my_name}
 	equipment = {1: Profil.owned.duplicate()}
+	outfits = {1: Profil.outfit.duplicate()}
 	in_game = false
 	players_changed.emit()
 	return true
@@ -194,7 +229,7 @@ func _change_scene(path: String) -> void:
 
 func _on_connected() -> void:
 	status_changed.emit("Connecté ! Direction la planque…")
-	_register.rpc_id(1, my_name, Profil.owned)
+	_register.rpc_id(1, my_name, Profil.owned, Profil.outfit)
 
 
 func _on_connection_failed() -> void:
@@ -226,7 +261,7 @@ func _on_peer_disconnected(id: int) -> void:
 
 ## Un invité donne son pseudo à l'hôte, qui prévient tout le monde.
 @rpc("any_peer", "call_remote", "reliable")
-func _register(player_name: String, gear: Array) -> void:
+func _register(player_name: String, gear: Array, outfit: Array = [0, 0]) -> void:
 	if not is_host():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -236,7 +271,8 @@ func _register(player_name: String, gear: Array) -> void:
 		return
 	players[id] = _unique_name(player_name.strip_edges().left(16))
 	equipment[id] = gear
-	_set_players.rpc(players, equipment)
+	outfits[id] = outfit
+	_set_players.rpc(players, equipment, outfits)
 	players_changed.emit()
 	# Le nouveau venu rejoint la bande à la planque, avec le contrat déjà choisi.
 	_set_contract.rpc_id(id, contract_id)
@@ -244,10 +280,12 @@ func _register(player_name: String, gear: Array) -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _set_players(list: Dictionary, gear: Dictionary) -> void:
+func _set_players(list: Dictionary, gear: Dictionary, outfit_list: Dictionary = {}) -> void:
 	players = list
 	equipment = gear
+	outfits = outfit_list
 	players_changed.emit()
+	outfits_changed.emit()
 
 
 ## Évite deux joueurs avec le même pseudo (« Joueur », « Joueur 2 »…).

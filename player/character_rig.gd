@@ -12,6 +12,7 @@ extends Node3D
 ##   la caméra du joueur et visibles quand il porte un objet ;
 ## - setup_guard() : un garde.
 
+const Outfits := preload("res://core/outfits.gd")
 const ROBBER_PATH := "res://assets/butin_characters/braqueur.glb"
 const GUARD_PATH := "res://assets/butin_characters/garde.glb"
 ## Couleur de chaque joueur (pompon et poignets), dans le même ordre que dans Blender.
@@ -39,10 +40,37 @@ var _arm_thickness := 1.0
 
 
 ## Un braqueur. player_index : numéro du joueur dans la partie (choisit sa couleur).
-func setup(player_index: int) -> void:
+## outfit : sa tenue [salopette, cagoule] (vide = la tenue de base).
+func setup(player_index: int, outfit: Array = []) -> void:
 	_load(ROBBER_PATH)
 	_hip_height = 0.62
 	_recolor(_model, PLAYER_COLORS[player_index % PLAYER_COLORS.size()])
+	apply_outfit(outfit)
+
+
+## Habille le braqueur : couleur de la salopette et de la cagoule (voir core/outfits.gd).
+func apply_outfit(outfit: Array) -> void:
+	if outfit.size() < 2:
+		return
+	var colors := {"Salopette": Outfits.salopette(int(outfit[0])), "Cagoule": Outfits.cagoule(int(outfit[1]))}
+	var roots: Array = _arms.duplicate()
+	if _model:
+		roots = [_model]
+	for root in roots:
+		_tint(root, colors)
+
+
+func _tint(node: Node, colors: Dictionary) -> void:
+	var mesh := node as MeshInstance3D
+	if mesh and mesh.mesh:
+		for i in mesh.mesh.get_surface_count():
+			var mat := mesh.mesh.surface_get_material(i)
+			if mat and colors.has(mat.resource_name):
+				var tinted := mat.duplicate() as StandardMaterial3D
+				tinted.albedo_color = colors[mat.resource_name]
+				mesh.set_surface_override_material(i, tinted)
+	for child in node.get_children():
+		_tint(child, colors)
 
 
 ## Un garde.
@@ -66,7 +94,7 @@ func _load(path: String) -> void:
 
 ## Vue à la première personne : on ne garde que les bras, accrochés sous la caméra
 ## (à hauteur d'épaules), et cachés tant qu'on ne porte rien.
-func setup_first_person(player_index: int, camera: Node3D) -> void:
+func setup_first_person(player_index: int, camera: Node3D, outfit: Array = []) -> void:
 	_camera = camera
 	_arm_thickness = 0.7
 	var model: Node3D = (load(ROBBER_PATH) as PackedScene).instantiate()
@@ -85,6 +113,7 @@ func setup_first_person(player_index: int, camera: Node3D) -> void:
 		_no_shadows(arm)
 		_arms.append(arm)
 	model.free()
+	apply_outfit(outfit)
 
 
 func _clear_owner(node: Node) -> void:

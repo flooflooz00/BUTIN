@@ -16,7 +16,7 @@ New-Item -ItemType Directory -Force $sortie | Out-Null
 $resume = @()
 
 $tests = @("smoke_test", "guard_test", "crouch_test", "sound_test", "features_test", "piano_test",
-           "alarm_test", "bag_test", "dog_test", "upstairs_test", "planque_test", "planque_flow_test", "bijouterie_test", "musee_test", "accueil_test", "entrepot_test", "equipement_test")
+           "alarm_test", "bag_test", "dog_test", "upstairs_test", "planque_test", "planque_flow_test", "bijouterie_test", "musee_test", "accueil_test", "entrepot_test", "equipement_test", "tenue_test")
 foreach ($t in $tests) {
     $log = Join-Path $sortie "$t.txt"
     # Chaque test a 4 minutes au maximum : au-delà, il est bloqué et on l'arrête.

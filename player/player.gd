@@ -117,16 +117,25 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		_arms_view = CharacterRig.new()
 		add_child(_arms_view)
-		_arms_view.setup_first_person(_model_index, camera)
+		_arms_view.setup_first_person(_model_index, camera, Net.outfit_of(peer_id))
 	else:
 		_build_puppet()
 	_last_position = global_position
 
 
+## Remet la tenue à jour (le joueur vient d'en changer à la penderie).
+func refresh_outfit() -> void:
+	var outfit := Net.outfit_of(peer_id)
+	if _model:
+		_model.apply_outfit(outfit)
+	if _arms_view:
+		_arms_view.apply_outfit(outfit)
+
+
 func _build_puppet() -> void:
 	# Le braqueur BUTIN, avec la couleur de ce joueur (pompon et poignets).
 	_model = CharacterRig.new()
-	_model.setup(_model_index)
+	_model.setup(_model_index, Net.outfit_of(peer_id))
 	add_child(_model)
 
 	# Pseudo au-dessus de la tête.

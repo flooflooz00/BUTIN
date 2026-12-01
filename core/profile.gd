@@ -31,6 +31,8 @@ var owned: Array = []
 var best_heist := 0
 var heists_won := 0
 var total_earned := 0
+## La tenue : [couleur de salopette, couleur de cagoule] (numéros dans core/outfits.gd).
+var outfit: Array = [0, 0]
 var _path := DEFAULT_PATH
 
 
@@ -50,6 +52,7 @@ func load_profile() -> void:
 	best_heist = 0
 	heists_won = 0
 	total_earned = 0
+	outfit = [0, 0]
 	var file := ConfigFile.new()
 	if file.load(_path) == OK:
 		money = int(file.get_value("planque", "magot", 0))
@@ -57,6 +60,7 @@ func load_profile() -> void:
 		best_heist = int(file.get_value("trophees", "meilleur_coup", 0))
 		heists_won = int(file.get_value("trophees", "casses_reussis", 0))
 		total_earned = int(file.get_value("trophees", "total_gagne", 0))
+		outfit = Array(file.get_value("tenue", "choix", [0, 0]))
 
 
 func save() -> void:
@@ -66,6 +70,7 @@ func save() -> void:
 	file.set_value("trophees", "meilleur_coup", best_heist)
 	file.set_value("trophees", "casses_reussis", heists_won)
 	file.set_value("trophees", "total_gagne", total_earned)
+	file.set_value("tenue", "choix", outfit)
 	file.save(_path)
 
 
