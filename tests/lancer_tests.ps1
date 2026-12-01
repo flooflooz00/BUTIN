@@ -24,16 +24,18 @@ foreach ($t in $tests) {
     $resume += "{0,-16} {1}" -f $t, $(if ($erreurs -eq 0) { "OK" } else { "$erreurs erreur(s), voir $log" })
 }
 
-# Test réseau : un hôte et un invité sur ce même ordinateur.
-$logHote = Join-Path $sortie "net_host.txt"
-$logInvite = Join-Path $sortie "net_client.txt"
-$hote = Start-Process $Godot -ArgumentList "--headless", "--path", "`"$projet`"", "-s", "res://tests/net_host.gd" `
-    -RedirectStandardOutput $logHote -PassThru -NoNewWindow
-Start-Sleep -Seconds 2
-& $Godot --headless --path $projet -s "res://tests/net_client.gd" *> $logInvite
-$hote.WaitForExit(30000) | Out-Null
-$erreurs = (Select-String -Path $logHote, $logInvite -Pattern "SCRIPT ERROR").Count
-$resume += "{0,-16} {1}" -f "reseau", $(if ($erreurs -eq 0) { "OK" } else { "$erreurs erreur(s), voir $sortie" })
+# Tests réseau : un hôte et un invité sur ce même ordinateur.
+foreach ($paire in @(@("reseau", "net_host", "net_client"), @("balance", "net_balance_host", "net_balance_client"))) {
+    $logHote = Join-Path $sortie "$($paire[1]).txt"
+    $logInvite = Join-Path $sortie "$($paire[2]).txt"
+    $hote = Start-Process $Godot -ArgumentList "--headless", "--path", "`"$projet`"", "-s", "res://tests/$($paire[1]).gd" `
+        -RedirectStandardOutput $logHote -PassThru -NoNewWindow
+    Start-Sleep -Seconds 2
+    & $Godot --headless --path $projet -s "res://tests/$($paire[2]).gd" *> $logInvite
+    $hote.WaitForExit(30000) | Out-Null
+    $erreurs = (Select-String -Path $logHote, $logInvite -Pattern "SCRIPT ERROR").Count
+    $resume += "{0,-16} {1}" -f $paire[0], $(if ($erreurs -eq 0) { "OK" } else { "$erreurs erreur(s), voir $sortie" })
+}
 
 Write-Host ""
 Write-Host "=== Résumé des tests BUTIN ==="

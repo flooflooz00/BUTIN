@@ -13,6 +13,10 @@ func _ready() -> void:
 	_add_key("crouch", KEY_CTRL)
 	_add_key("extract", KEY_F)
 	_add_key("interact", KEY_E)
+	# Les pouvoirs de la balance (touches 1, 2, 3 de la rangée du haut).
+	_add_key("power_sms", KEY_1)
+	_add_key("power_trap", KEY_2)
+	_add_key("power_sabotage", KEY_3)
 	_add_key("restart", KEY_ENTER)
 	_add_mouse("grab", MOUSE_BUTTON_LEFT)
 	_add_mouse("throw", MOUSE_BUTTON_RIGHT)

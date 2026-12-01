@@ -106,3 +106,29 @@ const DOG_BITE_PAUSE := 3.5
 const DOG_DISTRACT_TIME := 6.0
 ## Distance (m) jusqu'à laquelle un objet lancé attire son attention.
 const DOG_DISTRACT_RANGE := 14.0
+
+# --- Objectif, camionnette, balance et vote (GDD) --------------------------------
+
+## L'objectif d'argent de la partie est tiré au hasard entre ces deux montants ($).
+const OBJECTIVE_MIN := 4000
+const OBJECTIVE_MAX := 9000
+## Secondes pour que la camionnette démarre, une fois que tout le monde est à bord.
+const VAN_START_TIME := 3.0
+## Secondes de plus si la balance a saboté la camionnette.
+const VAN_SABOTAGE_DELAY := 10.0
+## Nombre de joueurs à partir duquel l'un d'eux est secrètement la balance.
+const BALANCE_MIN_PLAYERS := 4
+## Après le SMS de la balance, la police est prévenue au bout de ce nombre de secondes.
+const BALANCE_SMS_DELAY := 30.0
+## Temps de recharge des pouvoirs de la balance (s), pour ne pas être trop évidente.
+const BALANCE_COOLDOWN := 45.0
+## Distance (m) à la camionnette pour pouvoir la saboter.
+const BALANCE_SABOTAGE_RANGE := 4.0
+## Un objet piégé fait ce bruit (de 0 à 1) toutes les secondes quand on le déplace.
+const TRAP_NOISE := 0.5
+## Durée du vote dans la camionnette (s).
+const VOTE_TIME := 25.0
+## Prime de la police à la balance, en part de l'objectif : si elle fait accuser un innocent…
+const BALANCE_BONUS_INNOCENT := 0.25
+## …ou si personne n'est accusé.
+const BALANCE_BONUS_NOBODY := 0.1

@@ -100,8 +100,9 @@ func in_sabotage_range(position_now: Vector3) -> bool:
 
 
 ## Hôte : déclenche l'alarme. Un boîtier coupé ne sonne plus, sauf à l'aube (le voisin appelle).
+## Un boîtier coupé ne sonne plus… sauf à l'aube (le voisin) ou après le SMS de la balance.
 func trigger(why: String) -> void:
-	if ringing or (not armed and why != "aube"):
+	if ringing or (not armed and why != "aube" and why != "sms"):
 		return
 	ringing = true
 	reason = why

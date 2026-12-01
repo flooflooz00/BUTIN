@@ -110,10 +110,10 @@ func _game1() -> void:
 	if g == 760:
 		_log("indice HUD : '%s'" % main._extract_hint())
 		main._host_extract()
-	if g == 770:
+	if g == 960:
 		_log("fin=%s : %s" % [main.finished, main.hud.end_label.text.replace("\n", " / ")])
 		_log("details : %s" % main.hud.details_label.text.replace("\n", " / "))
-	if g == 850:
+	if g == 1040:
 		main._restart()
 
 func _game2() -> void:

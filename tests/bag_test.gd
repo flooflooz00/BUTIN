@@ -60,7 +60,7 @@ func _physics_process(_delta: float) -> bool:
 		p.global_position = Vector3(0.5, 0.1, 12.25) # dans la zone
 	if frame == 110:
 		main._host_extract()
-	if frame == 120:
+	if frame == 320:
 		print("fin : ", main.hud.end_label.text.replace("\n", " / "))
 		print("details : ", main.hud.details_label.text.replace("\n", " / "))
 		quit()

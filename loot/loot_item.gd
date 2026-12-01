@@ -21,6 +21,9 @@ var sound_material := "soft"
 var loot_index := 0
 ## Vrai quand l'objet est rangé dans le sac d'un joueur (il disparaît de la villa).
 var stowed := false
+## Hôte : piégé par la balance, l'objet bipe (et fait du bruit) dès qu'on le déplace.
+var trapped := false
+var _trap_timer := 0.0
 
 var _last_speed := 0.0
 ## Délai de grâce au démarrage : les objets se posent sans s'abîmer.
@@ -121,6 +124,12 @@ func set_highlighted(on: bool) -> void:
 func _physics_process(delta: float) -> void:
 	_hit_cooldown = maxf(0.0, _hit_cooldown - delta)
 	_last_speed = linear_velocity.length()
+	if trapped and not stowed and Net.is_host() and _last_speed > 0.3:
+		_trap_timer -= delta
+		if _trap_timer <= 0.0:
+			_trap_timer = 1.0
+			Sfx.play_3d_all("ui/tick", global_position, 4.0, 0.0) # Bip !
+			NoiseBus.emit_noise(global_position, Tuning.TRAP_NOISE)
 
 
 func current_value() -> int:

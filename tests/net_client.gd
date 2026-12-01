@@ -122,7 +122,7 @@ func _game1() -> void:
 		_log("libere ? attrape=%s ; camera a moi=%s ; annonce '%s' ; je suis a %s" % [p.caught, p.camera.current,
 			main.hud.flash_label.text, p.global_position.snapped(Vector3.ONE * 0.1)])
 		p.global_position = Vector3(-1.5, 0.1, 11.2) # je file à la camionnette
-	if g == 775:
+	if g == 965:
 		_log("fin=%s : %s" % [main.finished, main.hud.end_label.text.replace("\n", " / ")])
 		_log("details : %s" % main.hud.details_label.text.replace("\n", " / "))
 

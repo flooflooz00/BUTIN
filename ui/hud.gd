@@ -15,6 +15,8 @@ var status_label: Label
 var hint_label: Label
 ## Grande annonce au milieu de l'écran (l'alarme sonne…), qui s'efface toute seule.
 var flash_label: Label
+## En bas à gauche : l'objectif, et les pouvoirs de la balance.
+var role_label: Label
 var _flash_tween: Tween
 
 
@@ -41,6 +43,10 @@ func _ready() -> void:
 	flash_label = _make_label(0.0, 130.0, HORIZONTAL_ALIGNMENT_CENTER, 30)
 	flash_label.offset_bottom = 230.0
 	flash_label.visible = false
+	role_label = _make_label(1.0, -150.0, HORIZONTAL_ALIGNMENT_LEFT, 17)
+	role_label.offset_bottom = -60.0
+	role_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	role_label.modulate = Color(1.0, 0.85, 0.3)
 
 
 ## alarm : vrai quand l'alarme sonne (le temps est alors celui avant la police),
@@ -60,25 +66,32 @@ func set_hint(text: String) -> void:
 
 
 ## Grande annonce qui reste quelques secondes, puis s'efface.
-func flash(text: String, color: Color) -> void:
+func flash(text: String, color: Color, duration := 3.5) -> void:
 	flash_label.text = text
 	flash_label.modulate = color
 	flash_label.visible = true
 	if _flash_tween:
 		_flash_tween.kill()
 	_flash_tween = create_tween()
-	_flash_tween.tween_interval(3.5)
+	_flash_tween.tween_interval(duration)
 	_flash_tween.tween_property(flash_label, "modulate:a", 0.0, 1.0)
 
 
 ## hint : « Appuie sur F pour partir », « Attends tes coéquipiers… », ou rien.
 ## bag_count, bag_value : les petits objets rangés dans le sac du joueur.
-func set_secured(amount: int, hint := "", bag_count := 0, bag_value := 0) -> void:
+func set_secured(amount: int, hint := "", bag_count := 0, bag_value := 0, objective := 0) -> void:
 	secured_label.text = "Dans la camionnette : %d $" % amount
+	if objective > 0:
+		secured_label.text += " / %d $" % objective
 	if bag_count > 0:
 		secured_label.text += "\nDans ton sac : %d/%d objets (%d $)" % [bag_count, Tuning.BAG_CAPACITY, bag_value]
 	if hint != "":
 		secured_label.text += "\n" + hint
+
+
+func set_role(text: String) -> void:
+	role_label.text = text
+	role_label.modulate = Color(1.0, 0.45, 0.85) if text.begins_with("TU ES LA BALANCE") else Color(1.0, 0.85, 0.3)
 
 
 func set_status(text: String) -> void:

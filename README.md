@@ -2,7 +2,10 @@
 
 Jeu de braquage en coopération (2 à 6 joueurs) : vous pillez ensemble, vous partez avec ce que vous portez… et l'un de vous travaille pour la police.
 
-## État actuel : prototype 0.6 (solo et multijoueur en réseau local)
+## État actuel : prototype 0.7 (solo et multijoueur en réseau local)
+
+- Objectif d'argent tiré au hasard à chaque partie ; la camionnette met 3 s à démarrer (tout le monde doit rester à bord)
+- La balance (à partir de 4 joueurs) : un joueur tiré au hasard travaille secrètement pour la police. Ses pouvoirs (touches 1, 2, 3) : SMS à la police (l'alarme sonne 30 s plus tard), piéger l'objet visé (il bipe quand on le déplace), saboter la camionnette (10 s de plus pour démarrer). À la fin, vote dans la camionnette pour la démasquer, et partage du butin selon le résultat
 
 - Alarme : au début tout est calme (le jour se lève au bout de 8 minutes). Un garde qui te repère court déclencher le boîtier d'alarme (assomme-le avant !), la baie vitrée brisée aussi. On peut couper l'alarme en restant devant le boîtier (touche E). Quand elle sonne : sirène, lumières rouges, et la police arrive en 3 minutes
 
@@ -60,6 +63,7 @@ L'hôte simule tout (objets, gardes, chrono) et l'envoie aux autres 20 fois par 
 | Clic droit | Lancer l'objet porté |
 | E (maintenu, devant le boîtier) | Couper l'alarme |
 | F (dans la zone verte) | Partir avec le butin |
+| 1, 2, 3 (la balance) | SMS à la police, piéger l'objet visé, saboter la camionnette |
 | Échap | Menu pause |
 | Entrée | Rejouer après la fin (l'hôte, en multijoueur) |
 | Clic gauche (spectateur) | Regarder un autre coéquipier |
@@ -88,7 +92,7 @@ Le résumé affiche « OK » pour chaque test qui s'est déroulé sans erreur.
 | `tests/` | Tests automatiques et leur lanceur `lancer_tests.ps1` |
 | `tools/` | Petits scripts utilitaires, et `tools/blender/` : les modèles BUTIN construits dans Blender par script |
 | `net/` | Connexion réseau et salon d'attente (`net.gd`) |
-| `roles/` | À venir : la balance et le vote |
+| `roles/` | L'objectif, la balance (rôle secret, pouvoirs) et le vote |
 
 Pour modifier un modèle : changer son script dans `tools/blender/` (`braqueur.py`, `garde.py`, `decor.py`), puis le régénérer avec Blender, sans l'ouvrir :
 

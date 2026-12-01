@@ -16,6 +16,7 @@ const GuardScript := preload("res://ai/guard.gd")
 const DogScript := preload("res://ai/dog.gd")
 const PostFxScript := preload("res://core/post_fx.gd")
 const MusicScript := preload("res://core/music.gd")
+const RolesScript := preload("res://roles/roles.gd")
 
 ## Nombre d'images physiques entre deux envois réseau (60 / 3 = 20 envois par seconde).
 const NET_SEND_EVERY := 3
@@ -31,6 +32,10 @@ var guards: Array[GuardScript] = []
 ## Le chien de garde.
 var dog: DogScript
 var music: MusicScript
+## L'objectif, la balance et le vote.
+var roles: RolesScript
+## Hôte : secondes avant que la camionnette démarre (-1 = pas de départ en cours).
+var departure_left := -1.0
 var finished := false
 var _last_tick := -1
 ## L'objet de butin que le joueur regarde (sa valeur s'affiche au-dessus).
@@ -76,6 +81,13 @@ func _ready() -> void:
 
 	# Le filtre « style BUTIN » (contours de bande dessinée).
 	add_child(PostFxScript.new())
+	roles = RolesScript.new()
+	roles.setup(self)
+	add_child(roles)
+	roles.vote_finished.connect(func(lines: PackedStringArray) -> void: _finish(true, "", lines))
+	if Net.is_host():
+		roles.host_start()
+
 	# La musique de braquage (elle s'emballe quand l'alarme sonne).
 	music = MusicScript.new()
 	music.name = "Musique"
@@ -125,7 +137,7 @@ func _spawn_players() -> void:
 
 
 func _process(delta: float) -> void:
-	if finished:
+	if finished or finished_departure:
 		return
 	var alarm := level.alarm
 	if Net.is_host():
@@ -133,13 +145,14 @@ func _process(delta: float) -> void:
 	music.intense = alarm.ringing
 	if Net.is_host():
 		_host_rescue(delta)
+		_host_departure(delta)
 	# Tic-tac pendant les 10 dernières secondes avant la police.
 	var seconds := int(ceil(alarm.police_left))
 	if alarm.ringing and seconds <= 10 and seconds != _last_tick and seconds > 0:
 		_last_tick = seconds
 		Sfx.play_ui("ui/tick", -4.0)
 	hud.set_timer(alarm.ringing, alarm.police_left if alarm.ringing else alarm.quiet_left)
-	hud.set_secured(level.extraction_zone.secured_value(), _extract_hint(), player.bag.size(), _bag_value(player))
+	hud.set_secured(level.extraction_zone.secured_value(), _extract_hint(), player.bag.size(), _bag_value(player), roles.objective)
 	var aimed: Object = null if player.caught else player.get_aimed()
 	hud.set_aimed(aimed)
 	_highlight(aimed)
@@ -197,6 +210,7 @@ func _on_alarm_started(reason: String) -> void:
 		"garde": "Un garde a déclenché l'alarme !",
 		"vitre": "La vitre brisée a déclenché l'alarme !",
 		"aube": "Le jour se lève : un voisin appelle la police !",
+		"sms": "Un appel anonyme a prévenu la police !",
 	}.get(reason, "L'alarme sonne !")
 	hud.flash("%s
 La police arrive dans %d minutes." % [why, int(Tuning.POLICE_DELAY / 60.0)], Color(1.0, 0.3, 0.25))
@@ -283,6 +297,8 @@ func _highlight(target: Object) -> void:
 
 ## Le texte sous le butin sécurisé : partir, ou attendre les coéquipiers.
 func _extract_hint() -> String:
+	if departure_left >= 0.0:
+		return "La camionnette démarre… %d" % int(ceil(departure_left))
 	if player.caught or not level.extraction_zone.has_player(player):
 		return ""
 	var free := _free_players()
@@ -387,7 +403,40 @@ func _host_extract() -> void:
 	for p in free:
 		if not level.extraction_zone.has_player(p):
 			return # Tout le monde doit être dans la camionnette.
-	if not free.is_empty():
+	if free.is_empty() or departure_left >= 0.0:
+		return
+	# Le moteur démarre… plus lentement si la balance l'a saboté.
+	departure_left = Tuning.VAN_START_TIME + (Tuning.VAN_SABOTAGE_DELAY if roles.van_sabotaged else 0.0)
+
+
+## Vrai une fois la camionnette partie (pendant le vote, plus rien ne bouge).
+var finished_departure := false
+
+
+## Hôte : le compte à rebours du démarrage. Tout le monde doit rester à bord !
+func _host_departure(delta: float) -> void:
+	if departure_left < 0.0 or finished:
+		return
+	for p in _free_players():
+		if not level.extraction_zone.has_player(p):
+			departure_left = -1.0
+			return # Quelqu'un est descendu : on attend qu'il remonte et qu'on rappuie sur F.
+	var before := int(ceil(departure_left))
+	departure_left -= delta
+	if int(ceil(departure_left)) != before:
+		Sfx.play_3d_all("impact/impactMetal_light", level.extraction_zone.global_position, -4.0, 0.3) # Le moteur tousse.
+	if departure_left > 0.0:
+		return
+	departure_left = -1.0
+	if roles.with_balance and _free_players().size() >= 2:
+		# La camionnette est partie : plus rien ne bouge dans la villa (ni gardes, ni chien,
+		# ni police) pendant que, dans la camionnette, on vote pour désigner la balance.
+		finished_departure = true
+		for guard in guards:
+			guard.set_physics_process(false)
+		dog.set_physics_process(false)
+		roles.host_start_vote(_free_players().map(func(p: PlayerScript) -> int: return p.peer_id))
+	else:
 		_finish(true)
 
 
@@ -489,29 +538,44 @@ func _spectate_next() -> void:
 
 ## reason : "police" (temps écoulé) ou "guard" (attrapé par un garde), seulement en cas d'échec.
 ## Seul l'hôte appelle cette fonction ; elle prévient ensuite tout le monde.
-func _finish(success: bool, reason := "") -> void:
+## La valeur de tout ce qui part : le butin dans la zone et les sacs des joueurs libres.
+func secured_total() -> int:
+	var total := 0
+	for item in level.extraction_zone.secured_items():
+		total += int(item.call("current_value"))
+	for p in _free_players():
+		total += _bag_value(p)
+	return total
+
+
+## extra : des lignes de plus pour l'écran de fin (le résultat du vote…).
+func _finish(success: bool, reason := "", extra := PackedStringArray()) -> void:
 	if finished:
 		return
 	# Ce qui a été emporté, et ce qui a été perdu en cassant des objets.
 	var secured := 0
 	var lines := PackedStringArray()
 	if success:
+		secured = secured_total()
 		for item in level.extraction_zone.secured_items():
-			secured += int(item.call("current_value"))
 			lines.append("%s : %d $" % [item.get("item_name"), item.call("current_value")])
 		# Le contenu des sacs de ceux qui partent (les sacs des joueurs attrapés sont confisqués).
 		var items := level.loot_items()
 		for p in _free_players():
 			for index in p.bag:
 				var item: Node = items[index]
-				secured += int(item.call("current_value"))
 				var owner_text := "" if players.size() == 1 else " (sac de %s)" % Net.player_name(p.peer_id)
 				lines.append("%s : %d $%s" % [item.get("item_name"), item.call("current_value"), owner_text])
+		if roles.objective > 0 and not roles.with_balance:
+			lines.append("Objectif %s : %d $ sur %d $" % ["atteint" if secured >= roles.objective else "raté", secured, roles.objective])
 	var lost := 0
 	for item in level.loot_items():
 		lost += int(item.get("base_value")) - int(item.call("current_value"))
 	if lost > 0:
 		lines.append("Perdu en cassant ou abîmant des objets : -%d $" % lost)
+	if not success and roles.failure_text() != "":
+		lines.append(roles.failure_text())
+	lines.append_array(extra)
 	var details := "\n".join(lines)
 	if Net.is_online():
 		_end_game.rpc(success, reason, secured, details)
@@ -554,7 +618,7 @@ func _build_snapshot() -> Array:
 		var p: PlayerScript = players[id]
 		var held_index: int = p.held.get("loot_index") if p.held else -1
 		player_states.append([id, p.net_state(), held_index, p.bag])
-	return [level.alarm.net_state(), loot, guard_states, player_states, dog.net_state(), _rescue]
+	return [level.alarm.net_state(), loot, guard_states, player_states, dog.net_state(), _rescue, departure_left]
 
 
 ## Invité : applique l'instantané reçu de l'hôte.
@@ -572,6 +636,7 @@ func _snapshot(data: Array) -> void:
 		guards[i].net_apply(guard_states[i])
 	dog.net_apply(data[4])
 	_rescue = data[5]
+	departure_left = data[6]
 	for entry in data[3]:
 		var p: PlayerScript = players.get(entry[0])
 		if p == null:
@@ -597,6 +662,7 @@ func _client_ready() -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if id not in _ready_peers:
 		_ready_peers.append(id)
+		roles.send_role(id) # Son rôle secret, et l'objectif.
 
 
 @rpc("any_peer", "call_remote", "reliable")
