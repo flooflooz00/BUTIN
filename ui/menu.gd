@@ -197,8 +197,8 @@ func _save_fields() -> void:
 func _show_lobby() -> void:
 	_subtitle.text = "Salon d'attente"
 	_show_section(_lobby_box)
-	_help.text = "La partie commence quand l'hôte clique sur « Lancer la partie ».
-" 		+ "À partir de 4 joueurs, l'un de vous sera secrètement la balance…"
+	_help.text = "La partie commence quand l'hôte clique sur « Lancer la partie ».\n" \
+		+ "À partir de 4 joueurs, l'un de vous sera secrètement la balance…"
 	_refresh_lobby()
 
 
