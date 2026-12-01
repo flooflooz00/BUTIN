@@ -29,6 +29,10 @@ const MATERIALS := {
 
 
 func _init() -> void:
+	surface_patterns = {
+		COLOR_WALL_IN: ["plaster", 2.0], COLOR_GALLERY: ["wallpaper", 1.2], COLOR_STONE: ["stone", 2.0],
+		COLOR_FLOOR: ["planks", 1.4], COLOR_PLAZA: ["pavers", 1.5],
+	}
 	player_spawn = Vector3(-16.0, 0.1, 16.0)
 	player_spawn_yaw = deg_to_rad(20.0)
 	loot_materials = MATERIALS

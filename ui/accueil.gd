@@ -28,6 +28,14 @@ var _name_field: LineEdit
 var _address_field: LineEdit
 
 
+func _init() -> void:
+	surface_patterns = {
+		Color(0.13, 0.13, 0.15): ["asphalt", 2.0], Color(0.38, 0.38, 0.4): ["pavers", 1.0],
+		Color(0.38, 0.2, 0.16): ["brick", 1.0], Color(0.5, 0.52, 0.55): ["metal", 0.8],
+		Color(0.3, 0.27, 0.24): ["concrete", 2.0], Color(0.45, 0.32, 0.22): ["brick", 1.0],
+	}
+
+
 func _ready() -> void:
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

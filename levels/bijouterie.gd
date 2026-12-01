@@ -26,6 +26,10 @@ const MATERIALS := {
 
 
 func _init() -> void:
+	surface_patterns = {
+		COLOR_WALL_IN: ["wallpaper", 1.0], COLOR_FACADE: ["brick", 1.0], COLOR_FLOOR_SHOP: ["big_tiles", 1.2],
+		COLOR_STREET: ["asphalt", 2.0], COLOR_SIDEWALK: ["pavers", 1.0], COLOR_FACADE.darkened(0.25): ["brick", 1.2],
+	}
 	player_spawn = Vector3(11.0, 0.1, 9.5)
 	player_spawn_yaw = deg_to_rad(90.0) # Regarde vers l'ouest, vers la boutique.
 	loot_materials = MATERIALS
@@ -40,6 +44,8 @@ func _ready() -> void:
 	_build_environment()
 	_build_street()
 	_build_shop()
+	# Dehors, les murs de la boutique sont en briques (dedans, en papier peint).
+	_outer_skin(COLOR_WALL_IN, COLOR_FACADE, Rect2(-6.0, -2.0, 12.0, 10.0))
 	_build_cases_and_loot()
 	_place_alarm(Vector3(2.0, 1.3, -2.0 + T / 2.0 + 0.04), 0.0, Vector3(-5.3, 2.6, 8.0 + T / 2.0 + 0.11))
 	_place_getaway(Vector3(11.0, 0.04, 15.0), Vector3(11.0, 1.0, 11.25), Vector3(-14.0, 0.04, 15.5))

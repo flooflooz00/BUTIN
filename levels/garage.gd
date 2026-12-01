@@ -21,6 +21,10 @@ var _equipment_slots := {}
 
 
 func _init() -> void:
+	surface_patterns = {
+		BRICK: ["brick", 1.0], CONCRETE: ["concrete", 2.5], Color(0.3, 0.3, 0.32): ["concrete", 2.0],
+		Color(0.55, 0.57, 0.6): ["metal", 1.0],
+	}
 	player_spawn = Vector3(-1.5, 0.1, 2.5)
 	player_spawn_yaw = 0.0
 

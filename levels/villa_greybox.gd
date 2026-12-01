@@ -37,6 +37,11 @@ const LOOT_MATERIALS := {
 
 
 func _init() -> void:
+	surface_patterns = {
+		COLOR_WALL: ["wallpaper", 1.0], COLOR_WALL_OUTSIDE: ["planks", 1.2], COLOR_ROOF: ["shingles", 1.2],
+		COLOR_PARQUET: ["planks", 1.3], COLOR_LAWN: ["grass", 2.0], COLOR_ASPHALT: ["asphalt", 2.0],
+		Color(0.78, 0.74, 0.68): ["plaster", 2.0], Color(0.3, 0.3, 0.34): ["pavers", 1.2],
+	}
 	player_spawn = Vector3(0.0, 0.1, 9.0)
 	player_spawn_yaw = 0.0 # Regarde vers le nord, donc vers la maison.
 	loot_materials = LOOT_MATERIALS
@@ -69,6 +74,7 @@ func _ready() -> void:
 	_build_ground()
 	_build_house()
 	_build_roof()
+	_build_siding()
 	_build_windows()
 	_build_furniture()
 	_build_alarm()
@@ -286,6 +292,12 @@ func _rail(from: Vector3, to: Vector3) -> void:
 	add_child(wall)
 
 
+## Le bardage : de fines planches posées sur la face extérieure des murs du tour de la maison
+## (dedans, les mêmes murs restent en papier peint).
+func _build_siding() -> void:
+	_outer_skin(COLOR_WALL, COLOR_WALL_OUTSIDE, Rect2(-8.0, -6.0, 16.0, 12.0))
+
+
 ## Toit à deux pentes et pignons : purement décoratif, il ne bloque rien.
 func _build_roof() -> void:
 	var half_depth := 6.7
@@ -302,6 +314,7 @@ func _build_roof() -> void:
 		prism.size = Vector3(12.4, rise, WALL_THICKNESS)
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = COLOR_WALL_OUTSIDE
+		Surfaces.apply(mat, "planks", 1.2)
 		prism.material = mat
 		gable.mesh = prism
 		gable.position = Vector3(side * 8.0, base_y + rise / 2.0, 0.0)

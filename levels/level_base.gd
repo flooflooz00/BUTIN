@@ -11,6 +11,7 @@ const Props := preload("res://levels/props.gd")
 const Tuning := preload("res://core/tuning.gd")
 const GlassScript := preload("res://levels/breakable_glass.gd")
 const AlarmScript := preload("res://core/alarm.gd")
+const Surfaces := preload("res://levels/surfaces.gd")
 
 const COLOR_LAMP := Color(1.0, 0.78, 0.5)
 
@@ -29,6 +30,10 @@ var guard_routes: Array = []
 var dog_roam_points: Array[Vector3] = []
 ## La matière de chaque objet de butin (le bruit qu'il fait en se cognant), par nom.
 var loot_materials := {}
+## Le dessin des blocs selon leur couleur : couleur -> [matière, taille d'une répétition (m)].
+## Matières : brick, stone, pavers, tiles, big_tiles, planks, wallpaper, shingles, carpet,
+## grass, asphalt, concrete, metal, plaster (voir levels/surfaces.gd).
+var surface_patterns := {}
 
 
 ## Le boîtier d'alarme (accroché à un mur) et la sirène (sur la façade).
@@ -79,6 +84,9 @@ func _block(size: Vector3, pos: Vector3, color: Color, roughness := 0.9, solid :
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.roughness = roughness
+	if surface_patterns.has(color):
+		var pattern: Array = surface_patterns[color]
+		Surfaces.apply(mat, pattern[0], pattern[1])
 	box.material = mat
 	mesh.mesh = box
 	root.add_child(mesh)
@@ -90,6 +98,31 @@ func _block(size: Vector3, pos: Vector3, color: Color, roughness := 0.9, solid :
 		root.add_child(col)
 	add_child(root)
 	return root
+
+
+## Habille la face extérieure des murs du tour d'un bâtiment : une fine plaque de outer_color
+## (avec sa matière) posée contre chaque mur de couleur inner_color qui longe les bords de bounds
+## (rectangle x/z du bâtiment). Dedans, les mêmes murs gardent leur matière d'intérieur.
+func _outer_skin(inner_color: Color, outer_color: Color, bounds: Rect2) -> void:
+	var skin := 0.006
+	for child in get_children():
+		if child.get_child_count() == 0 or not child.get_child(0) is MeshInstance3D:
+			continue
+		var box := (child.get_child(0) as MeshInstance3D).mesh as BoxMesh
+		if box == null or (box.material as StandardMaterial3D).albedo_color != inner_color:
+			continue
+		var pos: Vector3 = child.position
+		var size := box.size
+		if size.x > size.z:
+			for edge in [bounds.position.y, bounds.end.y]:
+				if absf(pos.z - edge) < 0.2:
+					var out := signf(edge - bounds.get_center().y)
+					_block(Vector3(size.x, size.y, skin), Vector3(pos.x, pos.y, pos.z + out * (size.z + skin) / 2.0), outer_color, 0.9, false)
+		else:
+			for edge in [bounds.position.x, bounds.end.x]:
+				if absf(pos.x - edge) < 0.2:
+					var out := signf(edge - bounds.get_center().x)
+					_block(Vector3(skin, size.y, size.z), Vector3(pos.x + out * (size.x + skin) / 2.0, pos.y, pos.z), outer_color, 0.9, false)
 
 
 func _glow(node: Node3D, color: Color, energy: float) -> void:
