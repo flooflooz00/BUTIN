@@ -26,6 +26,11 @@ const LIST := [
 		"level": "res://levels/entrepot.gd", "objective": [15000, 22000], "quiet": 540.0, "police": 150.0,
 		"desc": "Quatre gardes et un chien. Grue et chariot élévateur : le conteneur de montres est tout en haut de la pile.",
 	},
+	{
+		"id": "yacht", "name": "Le yacht", "stars": 5, "fee": 8000,
+		"level": "res://levels/yacht.gd", "objective": [20000, 28000], "quiet": 480.0, "police": 120.0,
+		"desc": "Le bateau tangue et tout glisse. L'aquarium et son poisson rare pèsent 180 kg… et c'est du verre.",
+	},
 ]
 
 const DEFAULT_ID := "villa"
@@ -44,7 +49,7 @@ static func available(contract: Dictionary) -> bool:
 
 
 static func stars_text(contract: Dictionary) -> String:
-	return "★".repeat(contract["stars"]) + "☆".repeat(3 - int(contract["stars"]))
+	return "★".repeat(contract["stars"]) + "☆".repeat(maxi(0, 5 - int(contract["stars"])))
 
 
 static func fee_text(contract: Dictionary) -> String:
