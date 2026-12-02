@@ -46,6 +46,7 @@ func _initialize() -> void:
 	Engine.set_meta("skip_title", true)
 	_build_overlay()
 	music = MusicScript.new()
+	music.boost_db = 9.0 # Dans la bande-annonce, la musique passe au premier plan.
 	root.add_child.call_deferred(music)
 	shots = [
 		[4.0, _shot_logo], [4.5, _shot_villa_approach], [5.0, _shot_piano], [4.5, _shot_traitor],
@@ -103,7 +104,9 @@ func _load(path: String, contract := "", own_camera := true) -> void:
 	# La musique de la bande-annonce continue d'un plan à l'autre : celle de la scène se tait.
 	for n in scene.find_children("*", "", true, false):
 		if n.is_in_group(&"musique") and n != music:
+			n.set_process(false) # (sinon l'alarme de la scène relancerait sa musique)
 			for player in n.find_children("*", "AudioStreamPlayer", true, false):
+				(player as AudioStreamPlayer).stop()
 				(player as AudioStreamPlayer).volume_db = -80.0
 	for name in ["hud", "_hud", "_ui"]:
 		var layer = scene.get(name)

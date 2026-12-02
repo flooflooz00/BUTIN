@@ -17,6 +17,8 @@ const BASE_DB := -10.0
 
 ## Vrai quand l'alarme sonne : la musique passe au morceau « course-poursuite ».
 var intense := false
+## En plus du réglage du joueur (dB) : la bande-annonce met la musique au premier plan.
+var boost_db := 0.0
 
 var _calm: AudioStreamPlayer
 var _alarm: AudioStreamPlayer
@@ -68,5 +70,5 @@ func _apply() -> void:
 		return
 	var volume := maxf(Settings.music_volume, 0.001)
 	# Fondu à puissance constante : pas de creux au milieu.
-	_calm.volume_db = linear_to_db(volume * cos(_mix * PI / 2.0) + 0.0001) + BASE_DB
-	_alarm.volume_db = linear_to_db(volume * sin(_mix * PI / 2.0) + 0.0001) + BASE_DB
+	_calm.volume_db = linear_to_db(volume * cos(_mix * PI / 2.0) + 0.0001) + BASE_DB + boost_db
+	_alarm.volume_db = linear_to_db(volume * sin(_mix * PI / 2.0) + 0.0001) + BASE_DB + boost_db
