@@ -46,6 +46,10 @@ var _path := PackedVector3Array()
 var _path_index := 0
 var _destination := Vector3.ZERO
 var _repath_timer := 0.0
+# Anti-blocage : où était le garde il y a un moment, et combien de fois il a bloqué.
+var _stuck_timer := 0.0
+var _stuck_from := Vector3.ZERO
+var _stuck_count := 0
 var _state_timer := 0.0
 var _last_known_position := Vector3.ZERO
 var _step_timer := 0.0
@@ -163,7 +167,17 @@ func _process_patrol(delta: float) -> void:
 	_watch_for_player(delta)
 	if state != State.PATROL:
 		return
-	if _follow_path(Tuning.GUARD_WALK_SPEED, delta) and route.size() > 0:
+	var arrived := _follow_path(Tuning.GUARD_WALK_SPEED, delta)
+	if not arrived and _is_stuck(delta):
+		# Coincé (contre un meuble, sur un pont qui tangue…) : on recalcule le chemin ;
+		# s'il bloque encore, on laisse tomber ce point et on file au suivant.
+		_stuck_count += 1
+		if _stuck_count < 2:
+			_go_to(_destination)
+		else:
+			arrived = true
+	if arrived and route.size() > 0:
+		_stuck_count = 0
 		# Point atteint : on passe au suivant, en faisant demi-tour au bout de la route.
 		if route.size() > 1:
 			if _route_index + _route_step < 0 or _route_index + _route_step >= route.size():
@@ -395,6 +409,17 @@ func _go_to(point: Vector3) -> void:
 	var map := get_world_3d().navigation_map
 	_path = NavigationServer3D.map_get_path(map, global_position, point, true)
 	_path_index = 0
+
+
+## Vrai si le garde veut avancer mais n'a presque pas bougé depuis 2 secondes.
+func _is_stuck(delta: float) -> bool:
+	_stuck_timer += delta
+	if _stuck_timer < Tuning.GUARD_STUCK_TIME:
+		return false
+	_stuck_timer = 0.0
+	var moved := Vector2(global_position.x - _stuck_from.x, global_position.z - _stuck_from.z).length()
+	_stuck_from = global_position
+	return moved < 0.3
 
 
 ## Avance le long du chemin. Renvoie true une fois arrivé.

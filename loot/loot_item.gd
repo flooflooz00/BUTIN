@@ -179,6 +179,8 @@ func describe() -> String:
 		text += "  (abîmé, valait %d $)" % base_value
 	if is_heavy():
 		text += "\nTrop lourd : il faut le traîner, ou le porter à %d" % lifters_needed()
+		if is_inside_tree() and get_tree().get_first_node_in_group(&"chariot"):
+			text += " (ou le chariot élévateur !)"
 	elif is_small():
 		text += "\nPetit objet : clic gauche pour le mettre dans le sac"
 	elif fragility >= 1.5:

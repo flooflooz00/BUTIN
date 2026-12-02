@@ -45,12 +45,14 @@ func _physics_process(delta: float) -> void:
 		_bubble.position = Vector3.UP * (_size.y / 2.0 + 0.5)
 	if kind != "perroquet" or stowed or is_broken or not Net.is_host():
 		return
-	# Secoué ou transporté, le perroquet parle (fort) ; posé tranquille, il se tait presque.
-	_talk_timer -= delta * (1.0 if _last_speed > 0.4 else 0.15)
+	# Transporté (à la vitesse d'un porteur), le perroquet parle fort ; posé ou glissant
+	# doucement sur le pont du yacht, il bavarde de temps en temps, tout bas.
+	var carried := _last_speed > 1.0
+	_talk_timer -= delta * (1.0 if carried else 0.12)
 	if _talk_timer <= 0.0:
 		_talk_timer = randf_range(3.5, 6.0)
 		var line: String = PARROT_LINES[randi() % PARROT_LINES.size()]
-		NoiseBus.emit_noise(global_position, Tuning.PARROT_NOISE if _last_speed > 0.4 else Tuning.PARROT_NOISE * 0.5)
+		NoiseBus.emit_noise(global_position, Tuning.PARROT_NOISE if carried else Tuning.PARROT_NOISE * 0.3)
 		if Net.is_online():
 			_squawk.rpc(line)
 		else:

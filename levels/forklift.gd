@@ -33,6 +33,7 @@ var _driver_id := 0
 
 func _ready() -> void:
 	add_to_group(&"forcable")
+	add_to_group(&"chariot")
 	collision_layer = 1
 	collision_mask = 1
 	var model := Props.model("butin_props/forklift", 1.0)

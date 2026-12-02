@@ -199,9 +199,10 @@ func _build_warehouse() -> void:
 			_light(Vector3(x, WALL_H - 0.7, z), 1.4, 10.0, x == -11.0)
 	# Le bureau (coin sud-ouest) : moquette, cloisons, porte au nord.
 	_block(Vector3(5.0, 0.03, 5.0), Vector3(-17.5, 0.015, 5.5), COLOR_CARPET, 0.95, false)
-	_wall(Vector3(2.8, 3.0, 0.15), Vector3(-18.6, 0.0, 3.0), COLOR_OFFICE)
-	_wall(Vector3(0.8, 3.0, 0.15), Vector3(-15.4, 0.0, 3.0), COLOR_OFFICE)
-	_block(Vector3(1.4, 0.7, 0.15), Vector3(-16.5, 2.65, 3.0), COLOR_OFFICE)
+	# (Une porte de 1,8 m : assez large pour que les gardes passent.)
+	_wall(Vector3(2.6, 3.0, 0.15), Vector3(-18.7, 0.0, 3.0), COLOR_OFFICE)
+	_wall(Vector3(0.6, 3.0, 0.15), Vector3(-15.3, 0.0, 3.0), COLOR_OFFICE)
+	_block(Vector3(1.8, 0.7, 0.15), Vector3(-16.5, 2.65, 3.0), COLOR_OFFICE)
 	_wall(Vector3(0.15, 3.0, 5.0), Vector3(-15.0, 0.0, 5.5), COLOR_OFFICE)
 	_block(Vector3(5.0, 0.12, 5.0), Vector3(-17.5, 3.06, 5.5), COLOR_OFFICE)
 	_light(Vector3(-17.5, 2.7, 5.5), 1.2, 6.0, true)

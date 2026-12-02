@@ -68,7 +68,8 @@ func _ready() -> void:
 	_build_upper_deck()
 	_build_decks()
 	_build_security()
-	_place_alarm(Vector3(6.0 - 0.06, UPPER + 1.3, 1.2), -90.0, Vector3(4.0, UPPER + 2.55, 0.0))
+	# (Le boîtier sur le mur de la timonerie côté quai : l'avant est vitré.)
+	_place_alarm(Vector3(4.6, UPPER + 1.3, 2.2 - 0.1), 180.0, Vector3(4.0, UPPER + 2.55, 0.0))
 	alarm.reparent(yacht, true) # L'alarme tangue avec le bateau.
 	_place_getaway(Vector3(-7.0, 0.04, 17.0), Vector3(-7.0, 1.0, 13.25), Vector3(12.0, 0.04, 18.0))
 	_build_loot()
@@ -288,14 +289,19 @@ func _build_upper_deck() -> void:
 	var h := 2.2
 	_part(Vector3(4.0, h, 0.12), Vector3(4.0, UPPER + h / 2.0, -2.2))
 	_part(Vector3(4.0, h, 0.12), Vector3(4.0, UPPER + h / 2.0, 2.2))
-	_part(Vector3(0.12, h, 4.4), Vector3(6.0, UPPER + h / 2.0, 0.0))
-	_part(Vector3(0.12, h, 1.5), Vector3(2.0, UPPER + h / 2.0, -1.45))
-	_part(Vector3(0.12, h, 1.5), Vector3(2.0, UPPER + h / 2.0, 1.45))
-	_part(Vector3(0.12, h - 2.0, 1.4), Vector3(2.0, UPPER + 2.0 + (h - 2.0) / 2.0, 0.0), COLOR_CABIN)
+	# L'avant : un muret, le pare-brise (solide : on ne tombe pas par là), et le haut.
+	_part(Vector3(0.12, 1.1, 4.4), Vector3(6.0, UPPER + 0.55, 0.0))
+	_part(Vector3(0.12, 0.3, 4.4), Vector3(6.0, UPPER + 2.05, 0.0))
+	_part(Vector3(0.12, h, 1.3), Vector3(2.0, UPPER + h / 2.0, -1.55))
+	_part(Vector3(0.12, h, 1.3), Vector3(2.0, UPPER + h / 2.0, 1.55))
+	_part(Vector3(0.12, h - 2.0, 1.8), Vector3(2.0, UPPER + 2.0 + (h - 2.0) / 2.0, 0.0), COLOR_CABIN)
 	_part(Vector3(4.3, 0.12, 4.7), Vector3(4.0, UPPER + h + 0.06, 0.0), COLOR_CABIN)
-	var windshield := _part(Vector3(0.03, 0.8, 3.6), Vector3(6.07, UPPER + 1.5, 0.0), COLOR_GLASS, false)
-	((windshield.mesh as BoxMesh).material as StandardMaterial3D).emission_enabled = true
-	((windshield.mesh as BoxMesh).material as StandardMaterial3D).emission = Color(0.2, 0.4, 0.6)
+	var windshield := _part(Vector3(0.04, 0.8, 4.3), Vector3(6.0, UPPER + 1.5, 0.0), COLOR_GLASS, true)
+	# Une vitre teintée : on voit la nuit à travers.
+	var glass_mat := (windshield.mesh as BoxMesh).material as StandardMaterial3D
+	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_mat.albedo_color = Color(0.3, 0.45, 0.6, 0.25)
+	glass_mat.roughness = 0.05
 	_prop("helm", Vector3(5.3, UPPER, 0.0), -90.0)
 	_yacht_light(Vector3(4.0, UPPER + 1.9, 0.0), 1.3, 5.0)
 

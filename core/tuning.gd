@@ -68,6 +68,11 @@ const GUARD_KO_TIME := 12.0
 ## Une console (3 kg) ou un portable (2 kg) lancés suffisent, une montre non.
 const GLASS_BREAK_MOMENTUM := 12.0
 
+# --- Gardes : anti-blocage ---------------------------------------------------------
+
+## Secondes sans presque bouger avant qu'un garde en ronde se dise « je suis coincé ».
+const GUARD_STUCK_TIME := 2.0
+
 # --- Équipement : ventouses et brouilleur ------------------------------------------
 
 ## Avec les ventouses, une vitrine se découpe ce nombre de fois plus vite (et sans bruit).

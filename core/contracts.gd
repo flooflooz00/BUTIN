@@ -28,7 +28,7 @@ const LIST := [
 	},
 	{
 		"id": "yacht", "name": "Le yacht", "stars": 5, "fee": 8000,
-		"level": "res://levels/yacht.gd", "objective": [20000, 28000], "quiet": 480.0, "police": 120.0,
+		"level": "res://levels/yacht.gd", "objective": [16000, 22000], "quiet": 480.0, "police": 120.0,
 		"desc": "Le bateau tangue et tout glisse. L'aquarium et son poisson rare pèsent 180 kg… et c'est du verre.",
 	},
 ]

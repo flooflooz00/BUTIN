@@ -16,7 +16,7 @@ New-Item -ItemType Directory -Force $sortie | Out-Null
 $resume = @()
 
 $tests = @("smoke_test", "guard_test", "crouch_test", "sound_test", "features_test", "piano_test",
-           "alarm_test", "bag_test", "dog_test", "upstairs_test", "planque_test", "planque_flow_test", "bijouterie_test", "musee_test", "accueil_test", "entrepot_test", "equipement_test", "tenue_test", "speciaux_test", "yacht_test")
+           "alarm_test", "bag_test", "dog_test", "upstairs_test", "planque_test", "planque_flow_test", "bijouterie_test", "musee_test", "accueil_test", "entrepot_test", "equipement_test", "tenue_test", "speciaux_test", "yacht_test", "checkup_test")
 foreach ($t in $tests) {
     $log = Join-Path $sortie "$t.txt"
     # Chaque test a 4 minutes au maximum : au-delà, il est bloqué et on l'arrête.
@@ -26,13 +26,13 @@ foreach ($t in $tests) {
     if (-not $fini) { $process.Kill() }
     Get-Content "$log.err" | Add-Content $log
     Remove-Item "$log.err"
-    $erreurs = (Select-String -Path $log -Pattern "SCRIPT ERROR|SHADER ERROR").Count
+    $erreurs = (Select-String -Path $log -CaseSensitive -Pattern "SCRIPT ERROR|SHADER ERROR|PROBLÈME").Count
     $etat = if (-not $fini) { "BLOQUÉ (arrêté au bout de 4 min), voir $log" } elseif ($erreurs -eq 0) { "OK" } else { "$erreurs erreur(s), voir $log" }
     $resume += "{0,-18} {1}" -f $t, $etat
 }
 
 # Tests réseau : un hôte et un invité sur ce même ordinateur.
-foreach ($paire in @(@("reseau", "net_host", "net_client"), @("balance", "net_balance_host", "net_balance_client"))) {
+foreach ($paire in @(@("reseau", "net_host", "net_client"), @("balance", "net_balance_host", "net_balance_client"), @("port", "net_port_host", "net_port_client"))) {
     $logHote = Join-Path $sortie "$($paire[1]).txt"
     $logInvite = Join-Path $sortie "$($paire[2]).txt"
     $hote = Start-Process $Godot -ArgumentList "--headless", "--path", "`"$projet`"", "-s", "res://tests/$($paire[1]).gd" `

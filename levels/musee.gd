@@ -40,7 +40,8 @@ func _init() -> void:
 		# Le hall et la galerie centrale.
 		[Vector3(-3.0, 0.1, 5.0), Vector3(3.0, 0.1, 5.0), Vector3(0.0, 0.1, -4.0)],
 		# Les trois galeries, d'ouest en est.
-		[Vector3(-8.0, 0.1, -5.0), Vector3(0.0, 0.1, -7.5), Vector3(8.0, 0.1, -5.0)],
+		# (Les points évitent les socles : un garde qui s'y cogne ferait tomber l'œuf.)
+		[Vector3(-8.0, 0.1, -2.5), Vector3(0.0, 0.1, -7.8), Vector3(8.0, 0.1, -2.5)],
 		# La salle de sécurité.
 		[Vector3(8.0, 0.1, 6.5), Vector3(10.5, 0.1, 3.5)],
 		# Dehors : le tour du bâtiment.
