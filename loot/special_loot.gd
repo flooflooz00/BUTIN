@@ -135,3 +135,24 @@ func _explode() -> void:
 	smoke.mesh = puff
 	add_child(smoke)
 	smoke.emitting = true
+	# Et une gerbe de flammes orange, plus courte.
+	var fire := smoke.duplicate() as CPUParticles3D
+	fire.amount = 30
+	fire.lifetime = 0.6
+	fire.initial_velocity_min = 3.0
+	fire.initial_velocity_max = 7.0
+	fire.scale_amount_min = 0.3
+	fire.scale_amount_max = 0.7
+	var flame := SphereMesh.new()
+	flame.radius = 0.25
+	flame.height = 0.5
+	var flame_mat := StandardMaterial3D.new()
+	flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flame_mat.albedo_color = Color(1.0, 0.55, 0.1)
+	flame_mat.emission_enabled = true
+	flame_mat.emission = Color(1.0, 0.45, 0.05)
+	flame_mat.emission_energy_multiplier = 4.0
+	flame.material = flame_mat
+	fire.mesh = flame
+	add_child(fire)
+	fire.emitting = true
