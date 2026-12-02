@@ -212,17 +212,41 @@ func _build_warehouse() -> void:
 	_furniture("pottedPlant", -15.5, 7.5)
 	# Les rayonnages : le long du mur nord, et une rangée au milieu.
 	for x in [-18.5, -15.6, -12.7, -9.8]:
-		_furniture("palletRack", x, -7.2, 0.0)
+		_rack(x, -7.2)
 	for x in [-18.5, -15.6, -12.7]:
-		_furniture("palletRack", x, -2.0, 0.0)
+		_rack(x, -2.0)
 	# Du décor sur les étagères et au sol : caisses, cartons, palettes vides.
-	for spot in [[-18.5, 1.43, -7.2, "woodCrate"], [-12.7, 2.63, -7.2, "cardboardBox"], [-9.8, 1.43, -7.2, "woodCrate"],
-			[-15.6, 0.23, -2.0, "woodCrate"], [-18.5, 2.63, -2.0, "cardboardBox"], [-12.7, 1.43, -2.0, "cardboardBox"]]:
+	for spot in [[-18.5, 1.48, -7.2, "woodCrate"], [-12.7, 2.68, -7.2, "cardboardBox"], [-9.8, 1.48, -7.2, "woodCrate"],
+			[-15.6, 0.28, -2.0, "woodCrate"], [-18.5, 2.68, -2.0, "cardboardBox"], [-12.7, 1.48, -2.0, "cardboardBox"]]:
 		Props.place(self, "butin_props/" + spot[3], Vector3(spot[0], spot[1], spot[2]), randf() * 20.0 - 10.0, 0.8 if spot[3] == "woodCrate" else 1.0, false)
 	for spot in [Vector3(-7.0, 0.0, -6.5), Vector3(-7.0, 0.15, -6.5), Vector3(-19.0, 0.0, 1.5)]:
 		Props.place(self, "butin_props/pallet", spot, 90.0, 1.0)
 	Props.place(self, "butin_props/woodCrate", Vector3(-6.5, 0.0, 6.5), 10.0, 1.0)
 	Props.place(self, "butin_props/woodCrate", Vector3(-7.6, 0.0, 6.7), -5.0, 1.0)
+
+
+## Un rayonnage : le modèle, et une collision par montant et par plateau (une seule boîte
+## pour tout le meuble enfermerait ce qui est posé sur les étagères).
+func _rack(x: float, z: float) -> void:
+	_furniture("palletRack", x, z, 0.0, 0.05, false)
+	var w := 2.7
+	var d := 1.1
+	var body := StaticBody3D.new()
+	body.position = Vector3(x, 0.05, z)
+	add_child(body)
+	var parts := []
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			parts.append([Vector3(0.08, 3.0, 0.08), Vector3(sx * (w / 2.0 - 0.04), 1.5, sz * (d / 2.0 - 0.04))])
+	for shelf_z in [0.15, 1.35, 2.55]:
+		parts.append([Vector3(w, 0.1, d), Vector3(0.0, shelf_z + 0.025, 0.0)])
+	for part in parts:
+		var col := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = part[0]
+		col.shape = shape
+		col.position = part[1]
+		body.add_child(col)
 
 
 func _build_yard() -> void:
@@ -273,14 +297,14 @@ func _build_loot() -> void:
 	for z in [-4.6, 4.6]:
 		_loot("Palette de téléphones", 6000, 300.0, Vector3(1.2, 1.3, 1.0), 0.6, Color(0.72, 0.55, 0.35), Vector3(-7.5, 0.7, z), 90.0, "phonePallet")
 	_loot("Moteur de bateau", 2500, 90.0, Vector3(0.5, 1.3, 0.7), 0.4, Color(0.92, 0.92, 0.9), Vector3(-12.5, 0.7, 1.2), 30.0, "boatMotor")
-	_loot("Caisse de grands crus", 1800, 25.0, Vector3(0.6, 0.35, 0.4), 2.0, Color(0.85, 0.7, 0.45), Vector3(-15.6, 1.62, -7.2), 0.0, "wineCrate")
-	_loot("Caisse de grands crus", 1800, 25.0, Vector3(0.6, 0.35, 0.4), 2.0, Color(0.85, 0.7, 0.45), Vector3(-15.6, 0.42, -7.2), 0.0, "wineCrate")
-	for spot in [Vector3(-18.5, 0.47, -7.2), Vector3(-12.7, 1.67, -7.2), Vector3(-9.8, 0.47, -7.2)]:
+	_loot("Caisse de grands crus", 1800, 25.0, Vector3(0.6, 0.35, 0.4), 2.0, Color(0.85, 0.7, 0.45), Vector3(-15.6, 1.67, -7.2), 0.0, "wineCrate")
+	_loot("Caisse de grands crus", 1800, 25.0, Vector3(0.6, 0.35, 0.4), 2.0, Color(0.85, 0.7, 0.45), Vector3(-15.6, 0.47, -7.2), 0.0, "wineCrate")
+	for spot in [Vector3(-18.5, 0.52, -7.2), Vector3(-12.7, 1.72, -7.2), Vector3(-9.8, 0.52, -7.2)]:
 		_loot("Carton de consoles", 900, 15.0, Vector3(0.6, 0.45, 0.5), 0.8, Color(0.72, 0.55, 0.35), spot, randf() * 20.0, "electronicsBox")
 	# Dans le bureau.
 	_loot("Coffre-fort", 5000, 120.0, Vector3(0.8, 0.8, 0.8), 0.0, Color(0.3, 0.32, 0.35), Vector3(-19.3, 0.45, 7.4), 90.0, "safe")
 	_loot("Ordinateur portable", 500, 2.0, Vector3(0.5, 0.3, 0.45), 1.2, Color(0.5, 0.5, 0.55), Vector3(-17.6, 1.0, 7.5), 180.0, "laptop")
-	for spot in [Vector3(-16.2, 1.0, 7.6), Vector3(-18.5, 1.45, -2.0), Vector3(22.6, 1.85, 8.2)]:
+	for spot in [Vector3(-17.0, 0.95, 7.3), Vector3(-18.5, 1.5, -2.0), Vector3(22.6, 1.85, 8.2)]:
 		_loot("Liasse de billets", 250, 0.2, Vector3(0.16, 0.05, 0.08), 0.0, Color(0.45, 0.72, 0.42), spot, randf() * 90.0, "cash")
 	# Dans le conteneur de montres : huit montres de luxe et le coffret.
 	var items := loot_items()
@@ -296,7 +320,7 @@ func _build_loot() -> void:
 			offset = Vector3(0.0, floor_y + 0.13, 1.4)
 		watch_container.add_content(item, offset)
 	# La nitroglycérine, tout en haut d'un rayonnage : la faire tomber, c'est BOUM.
-	_loot("Bouteille de nitro", 4000, 2.5, Vector3(0.25, 0.45, 0.25), 3.0, Color(0.35, 0.95, 0.25), Vector3(-9.8, 2.88, -7.2), 0.0, "nitroBottle", "nitro")
+	_loot("Bouteille de nitro", 4000, 2.5, Vector3(0.25, 0.45, 0.25), 3.0, Color(0.35, 0.95, 0.25), Vector3(-9.8, 2.93, -7.2), 0.0, "nitroBottle", "nitro")
 
 
 func _build_machines() -> void:

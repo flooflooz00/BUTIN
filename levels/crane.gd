@@ -178,12 +178,27 @@ func host_tick(delta: float, players: Array) -> void:
 			lowest += _half_height(load_body) * 2.0
 		hook.y = clampf(hook.y + command.y * Tuning.CRANE_LIFT_SPEED * delta, lowest, HEIGHT - 1.0)
 		moving = moving or absf(command.y) > 0.1
+	_keep_load_between_legs()
 	_update_visuals()
 	_noise_timer -= delta
 	if moving and _noise_timer <= 0.0:
 		_noise_timer = 0.8
 		NoiseBus.emit_noise(hook_point(), Tuning.VEHICLE_NOISE)
 	_carry_load()
+
+
+## Ce qui pend au crochet ne doit pas passer dans les pieds de la grue (sur les rails,
+## aux deux bouts de la poutre) : plus la charge est longue, moins le crochet s'en approche.
+func _keep_load_between_legs() -> void:
+	var reach := 0.0
+	if load_body and is_instance_valid(load_body):
+		var size: Variant = load_body.get("SIZE") if load_body.get("SIZE") != null else load_body.get("_size")
+		if size is Vector3:
+			reach = maxf((size as Vector3).x, (size as Vector3).z) / 2.0
+	var margin := reach + 0.6 # (0,6 m : le pied lui-même, et un peu d'air)
+	var low := maxf(area.position.y, area.position.y - 1.6 + margin)
+	var high := minf(area.end.y, area.end.y + 1.6 - margin)
+	hook.z = clampf(hook.z, low, maxf(low, high))
 
 
 func _carry_load() -> void:

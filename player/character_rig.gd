@@ -22,6 +22,8 @@ const PLAYER_COLORS := [
 ]
 ## Longueur d'un bras de braqueur au repos, de l'épaule au bout du gant (m).
 const ARM_LENGTH := 1.0
+## Le buste penché en avant quand le personnage est accroupi (radians).
+const CROUCH_LEAN := 0.45
 
 var _model: Node3D
 var _pelvis: Node3D
@@ -173,13 +175,15 @@ func animate(delta: float, speed: float, crouching: bool, held: Node3D, knocked 
 		swing = sin(_walk_phase) * clampf(speed / 4.0, 0.3, 1.0) * 0.6
 	else:
 		_walk_phase = 0.0
-	# Accroupi : le corps descend, les jambes partent vers l'avant.
-	_pelvis.position.y = lerpf(_hip_height, _hip_height - 0.3, _crouch)
-	_pelvis.rotation.x = lerpf(0.0, 0.25, _crouch)
+	# Accroupi, façon voleur qui se faufile : le corps descend et se penche en avant,
+	# une jambe devant, l'autre derrière (en marchant, elles échangent à petits pas).
+	_pelvis.position.y = lerpf(_hip_height, _hip_height - 0.28, _crouch)
+	_pelvis.rotation.x = lerpf(0.0, CROUCH_LEAN, _crouch)
+	var sneak := sin(_walk_phase) * 0.35 if speed > 0.3 else 0.0
 	for i in _legs.size():
 		var side := 1.0 if i == 0 else -1.0
 		_legs[i].position.y = _pelvis.position.y
-		_legs[i].rotation.x = side * swing * (1.0 - _crouch) - 1.1 * _crouch
+		_legs[i].rotation.x = side * swing * (1.0 - _crouch) + _crouch * side * (0.95 + sneak)
 	# La tête dodeline un peu en marchant.
 	_head.rotation.z = sin(_walk_phase * 0.5) * 0.08 if speed > 0.3 else 0.0
 

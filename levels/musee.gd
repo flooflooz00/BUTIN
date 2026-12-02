@@ -191,8 +191,9 @@ func _build_security() -> void:
 		add_child(cam)
 	# Les lasers dans les passages : bas (sauter), mi-hauteur (s'accroupir), clignotants.
 	var lasers := [
-		[Vector3(-4.0, 0.35, -5.0), Vector3(-4.0, 0.35, -3.0), 0.0, 0.0],  # G1-G2 bas
-		[Vector3(-4.0, 1.25, -5.0), Vector3(-4.0, 1.25, -3.0), 0.0, 0.0],  # G1-G2 mi-hauteur
+		# (Un seul laser par passage : bas ET mi-hauteur au même endroit, on ne pourrait pas passer.)
+		[Vector3(-10.4, 0.35, 2.0), Vector3(-8.4, 0.35, 2.0), 0.0, 0.0],  # Réserve-G1 bas (sauter)
+		[Vector3(-4.0, 1.45, -5.0), Vector3(-4.0, 1.45, -3.0), 0.0, 0.0],  # G1-G2 mi-hauteur (s'accroupir)
 		[Vector3(4.0, 1.0, -5.0), Vector3(4.0, 1.0, -3.0), 3.0, 0.0],      # G2-G3 clignotant
 		[Vector3(-1.0, 1.0, 2.0), Vector3(1.0, 1.0, 2.0), 4.0, 1.5],       # Hall-G2 clignotant
 	]

@@ -96,6 +96,8 @@ const YACHT_ROLL := 5.0
 const YACHT_PITCH := 1.5
 ## Adhérence du pont ciré et du butin à bord (bas : ça glisse).
 const YACHT_DECK_FRICTION := 0.06
+## Freinage de la rotation du butin à bord (sinon le roulis le fait tournoyer).
+const YACHT_ANGULAR_DAMP := 8.0
 
 # --- Le port : chariot élévateur, grue, conteneur ---------------------------------
 

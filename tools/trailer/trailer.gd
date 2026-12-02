@@ -291,7 +291,7 @@ func _shot_port(t: float, setup: bool) -> void:
 		crane.hook = Vector3(box.global_position.x, 6.6, box.global_position.z)
 		crane.load_body = box
 		var lift = level.forklift
-		lift.global_position = Vector3(4.5, 0.05, 9.5)
+		lift.global_position = Vector3(5.5, 0.05, 7.6)
 		lift.fork_height = 0.5
 		var pallet := _find(level, "Palette de téléphones")
 		pallet.global_position = lift.call("_fork_point") + Vector3(0.0, 0.75, 0.0)
@@ -303,13 +303,13 @@ func _shot_port(t: float, setup: bool) -> void:
 	if t < 2.2:
 		crane.hook = crane.hook.move_toward(Vector3(box.global_position.x, 9.8, -1.0), 2.0 * (clock - prev_clock))
 	else:
-		crane.hook = crane.hook.move_toward(Vector3(8.5, 9.8, 5.0), 2.6 * (clock - prev_clock))
+		crane.hook = crane.hook.move_toward(Vector3(8.5, 9.8, 3.0), 2.6 * (clock - prev_clock))
 	var lift = level.forklift
-	lift.global_position = Vector3(4.5, 0.05, 9.5).lerp(Vector3(-1.5, 0.05, 9.5), clampf(t / 6.5, 0.0, 1.0))
+	lift.global_position = Vector3(5.5, 0.05, 7.6).lerp(Vector3(0.5, 0.05, 7.6), clampf(t / 6.5, 0.0, 1.0))
 	(actors[0]["rig"] as Node3D).global_position = lift.seat_position()
 	actors[0]["a"] = lift.seat_position()
 	actors[0]["b"] = lift.seat_position()
-	_camera(t, 6.5, Vector3(-2.0, 1.6, 13.0), Vector3(0.0, 2.6, 13.5), Vector3(6.0, 2.0, 7.0), Vector3(10.0, 6.0, 1.0))
+	_camera(t, 6.5, Vector3(-2.5, 1.6, 12.0), Vector3(-0.5, 2.6, 12.5), Vector3(5.0, 1.8, 6.0), Vector3(10.0, 6.0, 1.0))
 
 
 func _shot_yacht(t: float, setup: bool) -> void:
@@ -347,7 +347,7 @@ func _shot_parrot(t: float, setup: bool) -> void:
 		var cage := _find(level, "Perroquet du notaire")
 		cage.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 		cage.freeze = true
-		_actor(2, [2, 0], Vector3(6.4, 0.05, 2.4), Vector3(3.6, 0.05, 0.2), 0.0, 3.5, cage)
+		_actor(2, [2, 0], Vector3(6.8, 0.05, 3.7), Vector3(4.4, 0.05, 4.9), 0.0, 3.5, cage)
 	var level = scene.level
 	var cage := _find(level, "Perroquet du notaire")
 	var rig: Node3D = actors[0]["rig"]
@@ -356,7 +356,7 @@ func _shot_parrot(t: float, setup: bool) -> void:
 		cage.call("_squawk", "AU VOLEUR !")
 	if _at(2.2):
 		cage.call("_squawk", "ALERTE ! ALERTE !")
-	_camera(t, 3.5, Vector3(2.6, 1.5, -0.6), Vector3(2.2, 1.4, -0.9), Vector3(5.5, 1.1, 1.8), Vector3(3.8, 1.1, 0.4))
+	_camera(t, 3.5, Vector3(4.6, 1.6, 0.9), Vector3(4.2, 1.5, 1.3), Vector3(6.4, 1.2, 3.8), Vector3(4.6, 1.2, 4.8))
 
 
 func _shot_escape(t: float, setup: bool) -> void:

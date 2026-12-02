@@ -47,11 +47,17 @@ func _reachable(map: RID, from: Vector3, to: Vector3, tolerance: float) -> bool:
 ## Un objet est accessible si l'on peut marcher assez près pour l'attraper (les yeux du
 ## joueur à 1,6 m du sol, et il attrape à 3 m) : un objet en hauteur s'attrape d'en bas.
 func _grabbable(map: RID, from: Vector3, item_position: Vector3) -> bool:
-	var path := NavigationServer3D.map_get_path(map, from, item_position, true)
-	if path.size() == 0:
-		return false
-	var eyes := path[path.size() - 1] + Vector3.UP * 1.2
-	return eyes.distance_to(item_position) <= 2.9
+	# On cherche une place au sol tout autour de l'objet (pas sur le meuble où il est posé).
+	var floor_y := maxf(0.1, item_position.y - 1.4)
+	for offset in [Vector3.ZERO, Vector3(1.0, 0, 0), Vector3(-1.0, 0, 0), Vector3(0, 0, 1.0), Vector3(0, 0, -1.0)]:
+		var goal: Vector3 = Vector3(item_position.x, floor_y, item_position.z) + offset
+		var path := NavigationServer3D.map_get_path(map, from, goal, true)
+		if path.size() == 0:
+			continue
+		var eyes := path[path.size() - 1] + Vector3.UP * 1.2
+		if eyes.distance_to(item_position) <= 2.9:
+			return true
+	return false
 
 
 func _physics_process(_delta: float) -> bool:

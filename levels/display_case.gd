@@ -8,7 +8,7 @@ extends Node3D
 const Tuning := preload("res://core/tuning.gd")
 const Props := preload("res://levels/props.gd")
 const SIZE := Vector3(1.4, 0.95, 0.7)
-const GLASS_HEIGHT := 0.3
+const GLASS_HEIGHT := 0.5
 
 var broken := false
 ## Avancement du bris de la vitre, de 0 à 1.
@@ -21,14 +21,25 @@ func _ready() -> void:
 	add_to_group(&"forcable")
 	Props.place(self, "butin_props/displayCase", Vector3.ZERO, 0.0, 1.0)
 	_glass = StaticBody3D.new()
-	var col := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(SIZE.x - 0.04, GLASS_HEIGHT, SIZE.z - 0.04)
-	col.shape = shape
-	_glass.add_child(col)
+	# Une cloche de verre creuse : un dessus et quatre côtés. (Pleine, elle enfermerait
+	# les bijoux dans sa collision, et le moteur physique les ferait tourner pour les éjecter.)
+	var inner := Vector3(SIZE.x - 0.04, GLASS_HEIGHT, SIZE.z - 0.04)
+	var pane := 0.02
+	for part in [
+			[Vector3(inner.x, pane, inner.z), Vector3(0.0, inner.y / 2.0 - pane / 2.0, 0.0)],
+			[Vector3(inner.x, inner.y, pane), Vector3(0.0, 0.0, -inner.z / 2.0 + pane / 2.0)],
+			[Vector3(inner.x, inner.y, pane), Vector3(0.0, 0.0, inner.z / 2.0 - pane / 2.0)],
+			[Vector3(pane, inner.y, inner.z), Vector3(-inner.x / 2.0 + pane / 2.0, 0.0, 0.0)],
+			[Vector3(pane, inner.y, inner.z), Vector3(inner.x / 2.0 - pane / 2.0, 0.0, 0.0)]]:
+		var col := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = part[0]
+		col.shape = shape
+		col.position = part[1]
+		_glass.add_child(col)
 	var mesh := MeshInstance3D.new()
 	var box := BoxMesh.new()
-	box.size = shape.size
+	box.size = inner
 	var mat := StandardMaterial3D.new()
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.albedo_color = Color(0.7, 0.85, 1.0, 0.18)

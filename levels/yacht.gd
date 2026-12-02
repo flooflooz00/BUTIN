@@ -33,6 +33,9 @@ const MATERIALS := {
 }
 
 var yacht: AnimatableBody3D
+## Hôte : les objets posés pour de bon (petits objets, tableaux accrochés) et leur place
+## sur le bateau : ils suivent le roulis exactement, au lieu de rebondir sur le pont.
+var _riding := {}
 
 
 func _init() -> void:
@@ -219,10 +222,17 @@ func _build_hull() -> void:
 	name_tag.rotation_degrees.y = -90.0
 	yacht.add_child(name_tag)
 	# Le garde-corps : des montants et une lisse, et des murs invisibles (ouverts à la passerelle).
+	# (Côté quai, le garde-corps s'ouvre devant la passerelle : x de -8,2 à -5,8.)
+	var rail := Color(0.8, 0.82, 0.85)
+	_part(Vector3(28.0, 0.05, 0.05), Vector3(0.0, DECK + 1.0, -3.95), rail, false)
+	_part(Vector3(5.8, 0.05, 0.05), Vector3(-11.1, DECK + 1.0, 3.95), rail, false)
+	_part(Vector3(19.8, 0.05, 0.05), Vector3(4.1, DECK + 1.0, 3.95), rail, false)
 	for z in [-3.95, 3.95]:
-		_part(Vector3(28.0, 0.05, 0.05), Vector3(0.0, DECK + 1.0, z), Color(0.8, 0.82, 0.85), false)
 		for i in 15:
-			_part(Vector3(0.05, 1.0, 0.05), Vector3(-13.9 + i * 2.0, DECK + 0.5, z), Color(0.8, 0.82, 0.85), false)
+			var x := -13.9 + i * 2.0
+			if z > 0.0 and x > -8.3 and x < -5.7:
+				x = -8.2 if x < -7.0 else -5.8 # Les montants bordent l'ouverture.
+			_part(Vector3(0.05, 1.0, 0.05), Vector3(x, DECK + 0.5, z), rail, false)
 	_rail_wall(Vector3(28.0, 1.2, 0.1), Vector3(0.0, DECK + 0.6, -3.98))
 	_rail_wall(Vector3(5.8, 1.2, 0.1), Vector3(-11.1, DECK + 0.6, 3.98))
 	_rail_wall(Vector3(19.8, 1.2, 0.1), Vector3(4.1, DECK + 0.6, 3.98))
@@ -342,6 +352,27 @@ func _build_security() -> void:
 		yacht.add_child(cam)
 
 
+## Fixe un objet au bateau (seulement chez l'hôte : les invités suivent ses positions).
+func _ride(item: RigidBody3D) -> void:
+	if not Net.is_host():
+		return
+	item.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	item.freeze = true
+	_riding[item] = yacht.global_transform.affine_inverse() * item.global_transform
+
+
+func _physics_process(_delta: float) -> void:
+	var held := get_tree().get_nodes_in_group(&"joueurs").map(func(p: Node) -> Variant: return p.get("held"))
+	for item in _riding.keys():
+		if item in held:
+			item.freeze = false # Un joueur l'a attrapé : c'est lui qui le porte maintenant.
+		# Pris par un joueur (rangé dans le sac, ou porté) : il ne suit plus le bateau.
+		if not is_instance_valid(item) or item.get("stowed") or not item.freeze or item.get("carried_by_someone"):
+			_riding.erase(item)
+			continue
+		item.global_transform = yacht.global_transform * _riding[item]
+
+
 func _build_loot() -> void:
 	var before := loot_items().size()
 	# Le butin vedette : l'aquarium et son poisson rare, contre la cloison avant du salon.
@@ -363,6 +394,11 @@ func _build_loot() -> void:
 	slippery.friction = Tuning.YACHT_DECK_FRICTION
 	var items := loot_items()
 	for i in range(before, items.size()):
+		var item := items[i] as RigidBody3D
 		# (Sauf les petits objets posés sur les tables : ils resteraient pas longtemps entiers.)
-		if not items[i].call("is_small"):
-			(items[i] as RigidBody3D).physics_material_override = slippery
+		if not item.call("is_small"):
+			item.physics_material_override = slippery
+		# Ça glisse, mais ça ne tournoie pas : le roulis ferait toupiller les objets légers.
+		item.angular_damp = Tuning.YACHT_ANGULAR_DAMP
+		if item.call("is_small") or item.get("item_name") in ["Tableau de maître", "Champagne millésimé"]:
+			_ride(item)
